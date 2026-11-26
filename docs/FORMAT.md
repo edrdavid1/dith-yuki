@@ -112,15 +112,15 @@ Before decoding layer PNGs to f32, open peeks dimensions from `manifest.json`
 (`width`/`height` or `document.{width,height}`), then `document.json`, then a
 PNG IHDR prefix. The app applies a **device-adaptive** side limit:
 
-`usable = ⌊RAM/2⌋`, `max_pixels = ⌊usable/16⌋`,
-`side = clamp(⌊√max_pixels⌋, 8192, 32768)`.
+`usable = ⌊RAM/2⌋`, `max_pixels = ⌊usable/16⌋`, `side = clamp(⌊√max_pixels⌋
+rounded down to a multiple of 1024, 8192, 32768)`.
 
-| System RAM | Max side (approx) |
+| System RAM | Max side |
 |---|---|
 | 2 GiB | 8192 |
-| 4 GiB | ~11585 |
+| 4 GiB | 11264 |
 | 8 GiB | 16384 |
-| 16 GiB | ~23170 |
+| 16 GiB | 22528 |
 | 32 GiB+ | 32768 |
 
 Override: `DITHER_MAX_DOCUMENT_DIMENSION`. Typed refuse:

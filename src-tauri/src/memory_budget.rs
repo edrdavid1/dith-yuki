@@ -133,7 +133,10 @@ impl DocumentSizeLimits {
 pub fn compute_max_document_dimension(total_system_ram: u64) -> u32 {
     let usable = total_system_ram / 2;
     let max_pixels = usable / F32_RGBA_BYTES;
-    let side = isqrt_u64(max_pixels).min(u64::from(ABS_MAX_DOCUMENT_DIMENSION)) as u32;
+    let raw_side = isqrt_u64(max_pixels).min(u64::from(ABS_MAX_DOCUMENT_DIMENSION));
+    // Round down to a multiple of 1024 (UI-friendly); keep all math in u64.
+    let rounded = (raw_side / 1024) * 1024;
+    let side = rounded as u32;
     side.clamp(MIN_DOCUMENT_DIMENSION, ABS_MAX_DOCUMENT_DIMENSION)
 }
 
@@ -226,9 +229,9 @@ mod tests {
     #[test]
     fn document_dim_lookup_table() {
         assert_eq!(compute_max_document_dimension(2 * GIB), 8192);
-        assert_eq!(compute_max_document_dimension(4 * GIB), 11585);
+        assert_eq!(compute_max_document_dimension(4 * GIB), 11264);
         assert_eq!(compute_max_document_dimension(8 * GIB), 16384);
-        assert_eq!(compute_max_document_dimension(16 * GIB), 23170);
+        assert_eq!(compute_max_document_dimension(16 * GIB), 22528);
         assert_eq!(compute_max_document_dimension(32 * GIB), 32768);
         assert_eq!(compute_max_document_dimension(64 * GIB), 32768);
     }
