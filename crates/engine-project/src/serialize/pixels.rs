@@ -786,7 +786,7 @@ pub fn decode_png_to_f32(png_bytes: &[u8]) -> Result<(u32, u32, Vec<f32>), Proje
 pub struct PngDecodeLimits {
     pub max_width: u32,
     pub max_height: u32,
-    /// `width × height` cap (SPEC §7.3: 16384²).
+    /// `width × height` cap (product ceiling: 32768²).
     pub max_pixels: u64,
     /// Budget for `png::Limits::bytes` (decoded intermediate allocations).
     pub max_decoder_bytes: usize,
@@ -797,8 +797,10 @@ impl Default for PngDecodeLimits {
         Self {
             max_width: 65_535,
             max_height: 65_535,
-            max_pixels: 268_435_456,
-            max_decoder_bytes: 1024 * 1024 * 1024, // 1 GiB matches dyproj PNG entry cap
+            // 32768² — matches interactive ABS_MAX_DOCUMENT_DIMENSION.
+            max_pixels: 1_073_741_824,
+            // 8 GiB: decoded RGBA8 for 32K² is 4 GiB; leave headroom for decoder temps.
+            max_decoder_bytes: 8 * 1024 * 1024 * 1024,
         }
     }
 }

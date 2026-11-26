@@ -67,6 +67,17 @@ export async function getDocumentSnapshot(): Promise<DocumentSnapshotResponse> {
   return invoke<DocumentSnapshotResponse>('get_document_snapshot');
 }
 
+export interface DocumentSizeLimitsDto {
+  maxDimension: number;
+  maxPixels: number;
+  source: string;
+  totalSystemRam: number;
+}
+
+export async function getDocumentLimits(): Promise<DocumentSizeLimitsDto> {
+  return invoke<DocumentSizeLimitsDto>('get_document_limits');
+}
+
 export interface OpenDocumentTab {
   id: number;
   title: string;

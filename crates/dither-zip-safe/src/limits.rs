@@ -17,12 +17,12 @@ pub struct ArchiveLimits {
 impl ArchiveLimits {
     pub const fn dyproj() -> Self {
         Self {
-            max_archive_bytes: 8 * GIB,
+            max_archive_bytes: 16 * GIB,
             max_entries: 20_000,
-            max_total_uncompressed: 16 * GIB,
+            max_total_uncompressed: 32 * GIB,
             max_manifest_bytes: MIB,
             max_json_payload_bytes: 64 * MIB,
-            max_png_entry_bytes: GIB,
+            max_png_entry_bytes: 4 * GIB,
             max_compression_ratio: 200,
             max_path_segments: 4,
             max_entry_name_bytes: 200,

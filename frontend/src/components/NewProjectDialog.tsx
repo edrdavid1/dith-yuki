@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import {
   DEFAULT_DOCUMENT_HEIGHT,
   DEFAULT_DOCUMENT_WIDTH,
+  ensureDocumentLimits,
+  getMaxDocumentDimension,
   MAX_DOCUMENT_DIMENSION,
 } from '../shared/documentLimits';
 import type { BlankBackground } from '../shared/ipc/document';
@@ -22,11 +24,11 @@ export interface NewProjectDialogProps {
   onClose: () => void;
 }
 
-function parseDimension(raw: string): number | null {
+function parseDimension(raw: string, maxDimension: number): number | null {
   const trimmed = raw.trim();
   if (!/^\d+$/.test(trimmed)) return null;
   const n = Number(trimmed);
-  if (!Number.isInteger(n) || n < 1 || n > MAX_DOCUMENT_DIMENSION) return null;
+  if (!Number.isInteger(n) || n < 1 || n > maxDimension) return null;
   return n;
 }
 
@@ -34,6 +36,7 @@ function NewProjectDialog({ isOpen, onCreate, onClose }: NewProjectDialogProps) 
   const [width, setWidth] = useState(String(DEFAULT_DOCUMENT_WIDTH));
   const [height, setHeight] = useState(String(DEFAULT_DOCUMENT_HEIGHT));
   const [background, setBackground] = useState<BlankBackground>('transparent');
+  const [maxDimension, setMaxDimension] = useState(() => getMaxDocumentDimension());
   const widthRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -41,15 +44,16 @@ function NewProjectDialog({ isOpen, onCreate, onClose }: NewProjectDialogProps) 
     setWidth(String(DEFAULT_DOCUMENT_WIDTH));
     setHeight(String(DEFAULT_DOCUMENT_HEIGHT));
     setBackground('transparent');
+    void ensureDocumentLimits().then(setMaxDimension);
     requestAnimationFrame(() => widthRef.current?.focus());
   }, [isOpen]);
 
-  const parsedWidth = parseDimension(width);
-  const parsedHeight = parseDimension(height);
+  const parsedWidth = parseDimension(width, maxDimension);
+  const parsedHeight = parseDimension(height, maxDimension);
   const valid = parsedWidth !== null && parsedHeight !== null;
   const error = valid
     ? null
-    : `Width and height must be integers from 1 to ${MAX_DOCUMENT_DIMENSION}`;
+    : `Width and height must be integers from 1 to ${maxDimension}`;
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -143,6 +147,11 @@ function NewProjectDialog({ isOpen, onCreate, onClose }: NewProjectDialogProps) 
               White
             </label>
           </fieldset>
+          {maxDimension > MAX_DOCUMENT_DIMENSION && (
+            <p className={cn('new-project-hint')}>
+              This device allows up to {maxDimension}×{maxDimension}
+            </p>
+          )}
           {error && (
             <p className={cn('new-project-error')} role="alert">
               {error}

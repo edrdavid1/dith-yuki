@@ -19,6 +19,7 @@ use crate::serialize::pixels::decode_png_to_f32;
 use crate::serialize::sanitize::sanitize_display_string_or;
 use crate::serialize::secure_json::{parse_value, MAX_JSON_DEPTH};
 use crate::serialize::secure_zip::{ExpectedKind, SecureZipArchive};
+use crate::serialize::size_gate::{validate_document_size, DocumentSizeGate};
 use crate::types::{DocumentId, LayerId};
 use engine_tiles::decompose::decompose_image_to_tiles;
 use engine_tiles::TileCache;
@@ -322,7 +323,93 @@ pub fn save_project_to_path(
     Ok(result)
 }
 
+/// Peek document width/height from a `.dyproj` without decoding pixel buffers.
+///
+/// Order: `manifest.json` → `document.json` top-level fields → PNG IHDR prefix
+/// (`composite.png`, then first `layers/*.png`). ZIP bombs are still refused by
+/// [`SecureZipArchive`] entry/total budgets.
+pub fn peek_dyproj_dimensions(zip_bytes: &[u8]) -> Result<(u32, u32), ProjectError> {
+    let mut reader =
+        SecureZipArchive::open(zip_bytes, ExpectedKind::Dyproj, ArchiveLimits::dyproj())?;
+    peek_dimensions_from_reader(&mut reader)
+}
+
+fn peek_dimensions_from_reader(
+    reader: &mut SecureZipArchive,
+) -> Result<(u32, u32), ProjectError> {
+    let manifest_bytes = reader.read_entry("manifest.json")?;
+    let manifest_value = parse_value(&manifest_bytes, MAX_JSON_DEPTH)?;
+    let manifest = normalize_manifest_value(manifest_value)?;
+
+    if manifest.kind != ArchiveKind::Dyproj {
+        return Err(ProjectError::KindMismatch {
+            expected: "dyproj".into(),
+            found: manifest.kind.as_str().to_string(),
+        });
+    }
+    check_open_gate(&manifest)?;
+
+    if let (Some(w), Some(h)) = (manifest.document.width, manifest.document.height) {
+        return Ok((w, h));
+    }
+
+    // Legacy / stripped manifests: read document.json fields only (no layer PNG).
+    if let Ok(doc_bytes) = reader.read_entry("document.json") {
+        if let Ok(doc_value) = parse_value(&doc_bytes, MAX_JSON_DEPTH) {
+            if let Some(obj) = doc_value.as_object() {
+                let w = obj.get("width").and_then(|v| v.as_u64());
+                let h = obj.get("height").and_then(|v| v.as_u64());
+                if let (Some(w), Some(h)) = (w, h) {
+                    if w <= u64::from(u32::MAX) && h <= u64::from(u32::MAX) {
+                        return Ok((w as u32, h as u32));
+                    }
+                }
+            }
+        }
+    }
+
+    // Last resort: PNG IHDR only (≤64 decompressed bytes — no pixel buffers).
+    if let Ok(prefix) = reader.read_entry_prefix("composite.png", 64) {
+        if let Some(dims) = parse_png_ihdr_dimensions(&prefix) {
+            return Ok(dims);
+        }
+    }
+    for name in reader.layer_png_names() {
+        if let Ok(prefix) = reader.read_entry_prefix(&name, 64) {
+            if let Some(dims) = parse_png_ihdr_dimensions(&prefix) {
+                return Ok(dims);
+            }
+        }
+    }
+
+    Err(ProjectError::InvalidArchive(
+        "could not determine document dimensions from manifest, document.json, or PNG headers"
+            .into(),
+    ))
+}
+
+/// Parse width/height from a PNG IHDR prefix (no full decode).
+fn parse_png_ihdr_dimensions(prefix: &[u8]) -> Option<(u32, u32)> {
+    // signature(8) + len(4) + "IHDR"(4) + width(4) + height(4) = 24
+    if prefix.len() < 24 {
+        return None;
+    }
+    if &prefix[0..8] != b"\x89PNG\r\n\x1a\n" {
+        return None;
+    }
+    if &prefix[12..16] != b"IHDR" {
+        return None;
+    }
+    let width = u32::from_be_bytes(prefix[16..20].try_into().ok()?);
+    let height = u32::from_be_bytes(prefix[20..24].try_into().ok()?);
+    Some((width, height))
+}
+
 /// Open a `.dyproj` from bytes into a staging document + Raw tiles in `staging_cache`.
+///
+/// Uses [`DocumentSizeGate::product_max`] (32 768²). Prefer
+/// [`open_project_from_bytes_with_limits`] from the app so device RAM caps apply
+/// **before** layer PNG decode.
 ///
 /// On success, `staging_cache` holds the new Raw tiles. Caller should swap
 /// `document_handle` and adopt the cache entries (or use a dedicated staging cache
@@ -333,6 +420,30 @@ pub fn open_project_from_bytes(
     staging_cache: &TileCache,
     runtime_doc_id: DocumentId,
 ) -> Result<OpenProjectResult, ProjectError> {
+    open_project_from_bytes_with_limits(
+        zip_bytes,
+        staging_cache,
+        runtime_doc_id,
+        DocumentSizeGate::product_max(),
+    )
+}
+
+/// Like [`open_project_from_bytes`], but refuses oversized documents before any
+/// tile / f32 pixel allocation.
+pub fn open_project_from_bytes_with_limits(
+    zip_bytes: &[u8],
+    staging_cache: &TileCache,
+    runtime_doc_id: DocumentId,
+    limits: DocumentSizeGate,
+) -> Result<OpenProjectResult, ProjectError> {
+    let mut reader =
+        SecureZipArchive::open(zip_bytes, ExpectedKind::Dyproj, ArchiveLimits::dyproj())?;
+
+    // Size gate BEFORE reading layer PNGs / verifying the full `files` map.
+    let (peek_w, peek_h) = peek_dimensions_from_reader(&mut reader)?;
+    validate_document_size(peek_w, peek_h, limits)?;
+
+    // Re-open: peek consumed part of the uncompressed budget / zip cursor state.
     let mut reader =
         SecureZipArchive::open(zip_bytes, ExpectedKind::Dyproj, ArchiveLimits::dyproj())?;
 
@@ -377,6 +488,9 @@ pub fn open_project_from_bytes(
         .map_err(|e| ProjectError::InvalidArchive(e.to_string()))?;
     file.finalize_gamedev_migration();
     sanitize_document_file_strings(&mut file);
+
+    // Defense in depth: document.json dims must also pass (mismatch with peek → refuse).
+    validate_document_size(file.width, file.height, limits)?;
 
     // Materialize threshold maps into the shared content-addressed asset cache.
     let mut basename_to_synth: HashMap<String, PathBuf> = HashMap::new();

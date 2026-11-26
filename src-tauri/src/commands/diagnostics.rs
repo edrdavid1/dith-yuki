@@ -81,3 +81,11 @@ pub fn get_tile_cache_status(state: State<'_, Arc<AppState>>) -> TileCacheStatus
         source: state.ram_budget_source,
     }
 }
+
+/// Device-adaptive interactive document size ceiling (New Project / import).
+#[tauri::command]
+pub fn get_document_limits(
+    state: State<'_, Arc<AppState>>,
+) -> crate::memory_budget::DocumentSizeLimits {
+    state.document_size_limits
+}

@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Device-adaptive document size gate (up to 32K):** interactive import / new /
+  open caps document side from system RAM (floor 8192, ceiling 32768, rounded
+  down to a multiple of 1024). Override: `DITHER_MAX_DOCUMENT_DIMENSION`.
+- **Early `.dyproj` dimension peek:** open validates `manifest.json` /
+  `document.json` / PNG IHDR **before** decoding layer pixels; oversized files
+  return typed `DocumentTooLarge` without allocating Raw tiles.
 - **Latest-wins Post scrub (lever 2):** Post-only stack edits bump `post_gen` (not
   `document_gen`). In-flight Post work cancels before start and **between tiles**
   inside strip Post passes; cancelled tiles do not enter `Processed`. Valid
@@ -12,6 +18,9 @@
   Post-above-dither edits skip ED. Set `DITHER_POST_CACHE=0` to revert.
 
 ### Changed
+
+- `.dyproj` archive ceilings raised for 32K support (16 GiB archive / 32 GiB
+  uncompressed / 4 GiB PNG entry); PNG decode max pixels 32768².
 
 - **Neutral filter skip (Post levers):** default-state **Curves** (linear diagonal) and
   **Levels** (0/1/gamma 1) now use an exact `copy_from` apply path so they can be

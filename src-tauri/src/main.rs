@@ -144,8 +144,22 @@ fn main() {
         ram.source,
         ram.total_system_ram / (1024 * 1024)
     );
+    let doc_limits = memory_budget::resolve_document_limits();
+    eprintln!(
+        "[document] max_dimension={} source={:?} total_system_ram_mib={}",
+        doc_limits.max_dimension,
+        doc_limits.source,
+        doc_limits.total_system_ram / (1024 * 1024)
+    );
+    log::info!(
+        "document: max_dimension={} source={:?} total_system_ram_mib={}",
+        doc_limits.max_dimension,
+        doc_limits.source,
+        doc_limits.total_system_ram / (1024 * 1024)
+    );
     let mut app_state = AppState::empty_process(gpu, ram.bytes, dock_affinity_enabled);
     app_state.ram_budget_source = ram.source;
+    app_state.document_size_limits = doc_limits;
 
     // Wrap in Arc for sharing between Tauri state and worker threads
     let state = Arc::new(app_state);
@@ -591,6 +605,7 @@ fn main() {
             commands::is_release_build,
             commands::get_gpu_vram_status,
             commands::get_tile_cache_status,
+            commands::get_document_limits,
             crate::gpu_selftest_host::gpu_compute_capability,
             crate::gpu_selftest_host::rerun_gpu_selftest,
             // Palette commands

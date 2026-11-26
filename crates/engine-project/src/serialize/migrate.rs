@@ -134,6 +134,17 @@ pub enum ProjectError {
 
     #[error("unsupported required features: {0:?}")]
     UnsupportedFeatures(Vec<String>),
+
+    /// Document exceeds the interactive size gate (device or product ceiling).
+    #[error(
+        "document {width}×{height} exceeds this device's limit ({max_side}×{max_side}, {max_pixels} pixels)"
+    )]
+    DocumentTooLarge {
+        width: u32,
+        height: u32,
+        max_side: u32,
+        max_pixels: u64,
+    },
 }
 
 impl From<crate::serialize::secure_zip::SecureZipError> for ProjectError {

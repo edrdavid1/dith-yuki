@@ -10,7 +10,9 @@ use crate::commands::{emit_document_changed, schedule_dirty_viewport_tiles, AppS
 use crate::document_session::{emit_tabs_changed, maybe_emit_memory_warning};
 use crate::services::{layer_service::LayerIdResponse, AppError};
 
-pub const MAX_DOCUMENT_DIMENSION: u32 = 8192;
+/// Absolute product ceiling (device-adaptive limit never exceeds this).
+pub const MAX_DOCUMENT_DIMENSION: u32 =
+    crate::memory_budget::ABS_MAX_DOCUMENT_DIMENSION;
 pub const IMAGE_IMPORT_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -126,25 +128,50 @@ pub struct AsciiClipboardRequest {
     pub layer_id: Option<u32>,
 }
 
-pub fn validate_document_dimensions(width: u32, height: u32) -> Result<(), String> {
+pub fn validate_document_dimensions(
+    width: u32,
+    height: u32,
+    limits: crate::memory_budget::DocumentSizeLimits,
+) -> Result<(), String> {
     if width == 0 || height == 0 {
         return Err("Invalid state: image has zero dimensions".to_string());
     }
-    if width > MAX_DOCUMENT_DIMENSION || height > MAX_DOCUMENT_DIMENSION {
+    if width > limits.max_dimension || height > limits.max_dimension {
         return Err(format!(
-            "Invalid state: image dimensions {}x{} exceed maximum {}x{}",
-            width, height, MAX_DOCUMENT_DIMENSION, MAX_DOCUMENT_DIMENSION
+            "Invalid state: image dimensions {}x{} exceed maximum {}x{} for this device",
+            width, height, limits.max_dimension, limits.max_dimension
+        ));
+    }
+    let Some(pixels) = (width as u64).checked_mul(height as u64) else {
+        return Err(format!(
+            "Invalid state: image dimensions {}x{} overflow pixel count for this device (max {}×{})",
+            width, height, limits.max_dimension, limits.max_dimension
+        ));
+    };
+    if pixels > limits.max_pixels {
+        return Err(format!(
+            "Invalid state: image pixel count {} exceeds maximum {} for this device (max {}×{})",
+            pixels, limits.max_pixels, limits.max_dimension, limits.max_dimension
         ));
     }
     Ok(())
 }
 
-fn decode_image_to_rgba_f32(path: &str) -> Result<(u32, u32, Vec<f32>), String> {
+fn decode_image_to_rgba_f32(
+    path: &str,
+    limits: crate::memory_budget::DocumentSizeLimits,
+) -> Result<(u32, u32, Vec<f32>), String> {
+    // Reject oversize before decoding pixels into RAM.
+    let (hint_w, hint_h) =
+        image::image_dimensions(path).map_err(|e| format!("IO error: {e}"))?;
+    validate_document_dimensions(hint_w, hint_h, limits)?;
+
     let img = image::open(path).map_err(|e| format!("IO error: {e}"))?;
     let img_rgba = img.to_rgba8();
     let width = img_rgba.width();
     let height = img_rgba.height();
-    validate_document_dimensions(width, height)?;
+    // Re-check after decode in case the header lied.
+    validate_document_dimensions(width, height, limits)?;
 
     let pixel_count = (width as usize) * (height as usize);
     let mut rgba_f32 = Vec::with_capacity(pixel_count * 4);
@@ -588,7 +615,8 @@ impl DocumentService {
         path: &str,
         app_handle: &AppHandle,
     ) -> Result<LoadImageResponse, AppError> {
-        let (width, height, rgba_f32) = decode_image_to_rgba_f32(path)?;
+        let limits = self.state.document_size_limits;
+        let (width, height, rgba_f32) = decode_image_to_rgba_f32(path, limits)?;
         let response = install_raster_document(
             &self.state,
             width,
@@ -613,7 +641,7 @@ impl DocumentService {
         background: BlankBackground,
         app_handle: &AppHandle,
     ) -> Result<LoadImageResponse, AppError> {
-        validate_document_dimensions(width, height)?;
+        validate_document_dimensions(width, height, self.state.document_size_limits)?;
         let rgba_f32 = blank_rgba_f32(width, height, background);
         let response = install_raster_document(
             &self.state,
@@ -639,7 +667,8 @@ impl DocumentService {
             .map_err(|e| format!("Path error: {e}"))?;
         let resolved_str = resolved.to_string_lossy().into_owned();
 
-        let (width, height, rgba_f32) = decode_image_to_rgba_f32(&resolved_str)?;
+        let limits = self.state.document_size_limits;
+        let (width, height, rgba_f32) = decode_image_to_rgba_f32(&resolved_str, limits)?;
         import_raster_layer(
             &self.state,
             doc_id,
@@ -799,7 +828,7 @@ impl DocumentService {
         app_handle: AppHandle,
     ) -> Result<OpenProjectResponse, AppError> {
         use engine_io::sandbox;
-        use engine_project::serialize::open_project_from_bytes;
+        use engine_project::serialize::{open_project_from_bytes_with_limits, DocumentSizeGate};
         use engine_project::types::DocumentId;
         use engine_tiles::TileCache;
         use std::fs;
@@ -816,10 +845,19 @@ impl DocumentService {
 
         let runtime_id = self.state.alloc_doc_id();
         let staging = TileCache::new(self.state.tiles.tile_cache.budget_bytes_count());
+        let gate = DocumentSizeGate {
+            max_dimension: self.state.document_size_limits.max_dimension,
+            max_pixels: self.state.document_size_limits.max_pixels,
+        };
         let opened = tauri::async_runtime::spawn_blocking(move || {
             crate::ipc_guard::catch_loader_panic(|| {
-                open_project_from_bytes(&zip_bytes, &staging, DocumentId::new(runtime_id))
-                    .map(|r| (r, staging))
+                open_project_from_bytes_with_limits(
+                    &zip_bytes,
+                    &staging,
+                    DocumentId::new(runtime_id),
+                    gate,
+                )
+                .map(|r| (r, staging))
             })
         })
         .await
@@ -829,6 +867,8 @@ impl DocumentService {
         })??;
 
         let (opened, staging) = opened;
+        let width = opened.document.width;
+        let height = opened.document.height;
         let live_gen = 1u64;
 
         for entry in staging.entries.iter() {
@@ -840,9 +880,6 @@ impl DocumentService {
                 .tile_cache
                 .insert_fresh_gen(key, tile, live_gen);
         }
-
-        let width = opened.document.width;
-        let height = opened.document.height;
         let mut new_doc = opened.document;
         if let Ok(guard) = self.state.proof.lock() {
             if let Some(svc) = guard.as_ref() {

@@ -23,6 +23,7 @@ pub mod sanitize;
 pub mod secure_json;
 pub mod secure_zip;
 pub mod share;
+pub mod size_gate;
 pub mod thumbnail;
 
 pub use archive::{
@@ -74,8 +75,12 @@ pub use pixels::{
 };
 pub use project::{
     collect_cube_lut_embeds, collect_custom_png_embeds, open_project_from_bytes,
-    open_project_from_path, read_cube_file, read_png_file, save_project_to_bytes,
-    save_project_to_path, OpenProjectResult, SaveProjectResult,
+    open_project_from_bytes_with_limits, open_project_from_path, peek_dyproj_dimensions,
+    read_cube_file, read_png_file, save_project_to_bytes, save_project_to_path, OpenProjectResult,
+    SaveProjectResult,
+};
+pub use size_gate::{
+    validate_document_size, DocumentSizeGate, ABS_MAX_DOCUMENT_DIMENSION, MIN_DOCUMENT_DIMENSION,
 };
 pub use sanitize::{sanitize_display_string, sanitize_display_string_or, sanitize_filename};
 pub use secure_json::{parse_value as parse_json_value, SecureJsonError, MAX_JSON_DEPTH};

@@ -106,6 +106,8 @@ pub struct AppState {
     pub layout_flush_ack: std::sync::atomic::AtomicBool,
     /// Track C: how the CPU tile-cache budget was chosen (`empty_process` tests = override).
     pub ram_budget_source: crate::memory_budget::RamBudgetSource,
+    /// Device-adaptive interactive document size ceiling.
+    pub document_size_limits: crate::memory_budget::DocumentSizeLimits,
     /// Crash-recovery journal (Phase 2). `recovery_dir` set from app_data in setup.
     pub journal: Mutex<crate::journal::JournalRuntime>,
     /// Soft-proof ICC catalog + transform cache (`None` until app_data init).

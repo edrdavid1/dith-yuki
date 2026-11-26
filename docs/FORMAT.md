@@ -94,17 +94,38 @@ without new features keeps `{1, 0}` (§2.6 «минимальная версия
 
 | Limit | `.dyproj` | `.dyuki` |
 |---|---|---|
-| Archive bytes | 8 GiB | 64 MiB |
+| Archive bytes | 16 GiB | 64 MiB |
 | Entry count | 20 000 | 2 000 |
-| Total uncompressed | 16 GiB | 256 MiB |
+| Total uncompressed | 32 GiB | 256 MiB |
 | `manifest.json` | 1 MiB | 1 MiB |
 | Primary JSON | 64 MiB | 16 MiB |
-| Single PNG entry | 1 GiB | 64 MiB |
+| Single PNG entry | 4 GiB | 64 MiB |
 | Compression ratio (non-PNG) | 200 | 200 |
 | Path segments / name bytes | 4 / 200 | 4 / 200 |
 
-PNG decode also caps pixels (16384² document; 4096² threshold maps).  
+PNG decode caps pixels at **32768²** for document layers (4096² threshold maps).  
 JSON depth default: `MAX_JSON_DEPTH` in `secure_json.rs`.
+
+### Interactive size gate (open / import)
+
+Before decoding layer PNGs to f32, open peeks dimensions from `manifest.json`
+(`width`/`height` or `document.{width,height}`), then `document.json`, then a
+PNG IHDR prefix. The app applies a **device-adaptive** side limit:
+
+`usable = ⌊RAM/2⌋`, `max_pixels = ⌊usable/16⌋`,
+`side = clamp(⌊√max_pixels⌋, 8192, 32768)`.
+
+| System RAM | Max side (approx) |
+|---|---|
+| 2 GiB | 8192 |
+| 4 GiB | ~11585 |
+| 8 GiB | 16384 |
+| 16 GiB | ~23170 |
+| 32 GiB+ | 32768 |
+
+Override: `DITHER_MAX_DOCUMENT_DIMENSION`. Typed refuse:
+`ProjectError::DocumentTooLarge`. No format-version bump — writers already emit
+manifest dimensions.
 
 ## Privacy / Share Copy
 

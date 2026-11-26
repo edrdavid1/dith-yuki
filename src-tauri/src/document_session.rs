@@ -134,6 +134,7 @@ impl AppState {
             ),
             layout_flush_ack: std::sync::atomic::AtomicBool::new(false),
             ram_budget_source: crate::memory_budget::RamBudgetSource::TestOverride,
+            document_size_limits: crate::memory_budget::DocumentSizeLimits::for_tests(),
             journal: Mutex::new(crate::journal::JournalRuntime::disabled()),
             config: crate::config::ConfigStore::load(
                 &std::env::temp_dir().join("dither-yuki-test-config"),
