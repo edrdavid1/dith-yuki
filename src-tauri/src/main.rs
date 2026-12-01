@@ -277,6 +277,7 @@ fn main() {
 
             // Photoshop-style splash owns cold-start feedback (no manual Dock bounce).
             splash::start_watchdog(app.handle());
+            splash::inject_app_version(app.handle());
             splash::set_stage(app.handle(), "Starting…");
 
             // Deliver first-click events to every WKWebView even when its

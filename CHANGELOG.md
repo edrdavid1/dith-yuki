@@ -1,9 +1,19 @@
 # Changelog
 
-## Unreleased
+## 3.0.0
+
+### Changed
+
+- App version set to **3.0.0**.
+- Help / About and splash show the package version from Tauri / Cargo (no hardcoded UI version).
+
+## 2.0.6
 
 ### Added
 
+- **Format release contract (Phases 1–6):** `features_required` / `min_reader`,
+  open migrate + read-only state machine, unified archive limits (raise-only),
+  soft-proof missing-profile UX, preview-cache soft verify, nightly cargo-fuzz.
 - **Device-adaptive document size gate (up to 32K):** interactive import / new /
   open caps document side from system RAM (floor 8192, ceiling 32768, rounded
   down to a multiple of 1024). Override: `DITHER_MAX_DOCUMENT_DIMENSION`.
@@ -16,25 +26,10 @@
   barrier `Dithered` may still publish when `document_gen` held.
 - **Post-cache default on (A4):** `DITHER_POST_CACHE` defaults to enabled so
   Post-above-dither edits skip ED. Set `DITHER_POST_CACHE=0` to revert.
-
-### Changed
-
-- `.dyproj` archive ceilings raised for 32K support (16 GiB archive / 32 GiB
-  uncompressed / 4 GiB PNG entry); PNG decode max pixels 32768².
-
-- **Neutral filter skip (Post levers):** default-state **Curves** (linear diagonal) and
-  **Levels** (0/1/gamma 1) now use an exact `copy_from` apply path so they can be
-  skipped when enabled at defaults **and** `blend == Normal` (non-Normal blends of
-  identity params are not identity — e.g. Multiply → src·src — and stay in the
-  prefix hash). Projects that relied on the old LUT/SIMD path may shift by
-  **≤ 1/255** on those defaults; non-default params are unchanged.
-- Dev: `DITHER_NEUTRAL_VERIFY=1` re-runs each skipped neutral filter and asserts
-  bitwise passthrough (`DITHER_POST_CACHE` independent).
-- **No bundled FOGRA/PSO ICC:** soft proof / print export use user-imported ICC
-  only. Legacy `builtin:fogra*` ids are missing until import. UI font is
-  **GranaPadano** only (Ruda/ChicagoFLF removed from the ship tree).
-
-## 2.0.6-beta
+- Shared portal Notification toast (busy / action / error) and welcome `opening`
+  state that ignores drop/open while a file is loading.
+- Help / About shows **app version** and **project format 1.x** independently.
+- Sandbox-safe atomic save fallback (temp-dir write when sibling `.tmp` is denied).
 
 ### Fixed
 
@@ -47,14 +42,20 @@
 - **Rendering…** full overlay only before the first preview frame; later busy
   waves use the recomputing chip.
 
-### Added
+### Changed
 
-- Shared portal Notification toast (busy / action / error) and welcome `opening`
-  state that ignores drop/open while a file is loading.
+- App version drops the `-beta` suffix (**2.0.6**). Format major remains **1**.
+- `.dyproj` archive ceilings: 64 GiB archive / 128 GiB uncompressed / 4 GiB PNG
+  entry; layer count ≤ 1000; `ext/` total ≤ 64 MiB.
+- **Neutral filter skip (Post levers):** default-state **Curves** / **Levels**
+  identity path; see prior beta notes for ≤1/255 caveat on defaults.
+- **No bundled FOGRA/PSO ICC:** soft proof uses user-imported ICC only.
+- UI font is **GranaPadano** only.
 
 ### Compatibility
 
-- `.dyproj` / `.dyuki` unchanged.
+- On-disk format major still **1** (minors 1.0–1.3 by features). Older beta files
+  may refuse to open (no beta-file compatibility promise).
 - Input-version tracking is on by default; set `DITHER_COMPOSITE_INPUT_VERSIONS=0`
   only for measurement.
 

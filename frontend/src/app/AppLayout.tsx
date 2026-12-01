@@ -563,8 +563,8 @@ export default function AppLayout() {
       />
       <HelpDialog
         isOpen={helpOpen}
-        version={updates.version}
         checking={updates.checking}
+        version={updates.version}
         onClose={() => setHelpOpen(false)}
         onCheckForUpdates={
           IS_DIRECT ? () => void updates.checkForUpdates() : undefined
