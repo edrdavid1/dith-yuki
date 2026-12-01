@@ -59,6 +59,8 @@ jobs:
         run: |
           npm install
           npm install --prefix frontend
+          npm run postinstall --prefix frontend
+          npm run verify:flexlayout-patch --prefix frontend
 
       - name: Build installer acceptance text
         shell: bash
@@ -91,4 +93,5 @@ jobs:
           releaseId: ${{ steps.release.outputs.release_id }}
           releaseDraft: false
           prerelease: false
-          args: --features channel-direct --config src-tauri/channels/direct.conf.json --bundles nsis
+          # Channel features/config come from scripts/tauri.mjs (npm run tauri).
+          args: --bundles nsis

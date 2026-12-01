@@ -238,6 +238,9 @@ jobs:
         run: |
           npm install
           npm install --prefix frontend
+          # Windows runners occasionally skip/miss patch-package; force apply.
+          npm run postinstall --prefix frontend
+          npm run verify:flexlayout-patch --prefix frontend
 
       - name: Build installer acceptance text
         shell: bash
