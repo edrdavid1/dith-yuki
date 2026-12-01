@@ -32,7 +32,8 @@
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
   background: var(--bg-window);
   box-shadow: var(--shadow-inset-dark), var(--shadow-inset-light);
@@ -68,7 +69,8 @@
 }
 
 .jobLine strong {
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
 }
 
@@ -129,7 +131,8 @@
 .statusName {
   font-family: var(--font-family);
   font-size: 13px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-label);
   line-height: 1.2;
 }
@@ -166,7 +169,8 @@
   min-width: 2.5rem;
   font-family: var(--font-family);
   font-size: 13px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-label);
   align-self: center;
 }
@@ -174,7 +178,8 @@
 .fieldSep {
   font-family: var(--font-family);
   font-size: 13px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-label);
   align-self: center;
 }

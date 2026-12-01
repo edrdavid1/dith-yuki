@@ -19,8 +19,8 @@
   font-size: 12px;
   line-height: 1.4;
   color: var(--color-black);
-  -webkit-text-stroke: 0;
-  paint-order: normal;
+  /* -webkit-text-stroke: 0; */
+  /* paint-order: normal; */
 }
 
 .batch-field {
@@ -39,12 +39,14 @@
   padding: 0;
   margin-bottom: 4px;
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
 }
 
 .batch-field > label:first-child,
 .batch-field > span:first-child {
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   font-size: 13px;
   color: var(--text-label);
 }
@@ -79,8 +81,8 @@
   font-size: 12px;
   line-height: 1.4;
   color: var(--color-black);
-  -webkit-text-stroke: 0;
-  paint-order: normal;
+  /* -webkit-text-stroke: 0; */
+  /* paint-order: normal; */
 }
 
 .batch-check,
@@ -110,7 +112,8 @@
   color: var(--text-color);
   font-family: var(--font-family);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   cursor: pointer;
   box-shadow: var(--shadow-inset-dark), var(--shadow-inset-light);
   display: inline-flex;

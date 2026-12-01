@@ -19,8 +19,8 @@
   font-size: 12px;
   line-height: 1.4;
   color: var(--color-black);
-  -webkit-text-stroke: 0;
-  paint-order: normal;
+  /* -webkit-text-stroke: 0; */
+  /* paint-order: normal; */
 }
 
 .bug-report-env {
@@ -35,7 +35,8 @@
 
 .bug-report-env-label {
   display: block;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   margin-bottom: 2px;
   font-size: 13px;
   color: var(--text-label);
@@ -51,13 +52,15 @@
 }
 
 .bug-report-field > span {
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   font-size: 13px;
   color: var(--text-label);
 }
 
 .bug-report-optional {
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--color-dark-gray);
   font-size: 13px;
 }
@@ -114,10 +117,12 @@
 
 .bug-report-status.is-ok {
   color: #2a5a1a;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
 }
 
 .bug-report-status.is-err {
   color: var(--color-hover-danger);
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
 }

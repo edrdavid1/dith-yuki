@@ -86,7 +86,8 @@
   padding: 6px 8px 2px;
   font-family: var(--font-family);
   font-size: 12px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-label);
   text-transform: lowercase;
   pointer-events: none;

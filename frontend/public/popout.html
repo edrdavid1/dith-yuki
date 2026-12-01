@@ -5,9 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Panel</title>
   <style>
+    /* Previous TTF + synthetic weight range:
     @font-face {
       font-family: 'GranaPadano';
       src: url('/fonts/GranaPadano.ttf') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    */
+    @font-face {
+      font-family: 'GranaPadano';
+      src: url('/fonts/GranaPadano-Medium.otf') format('opentype');
       font-weight: 100 900;
       font-style: normal;
       font-display: swap;
@@ -44,9 +53,13 @@
       /* Match window_background::THEME_BG / --bg-window. */
       background: #CDCDCD;
       font-family: var(--font-family);
-      font-weight: 800;
-      -webkit-text-stroke: 0.5px currentColor;
-      paint-order: stroke fill;
+      /* font-weight: 800; */
+      font-weight: 500;
+      font-synthesis: none;
+      /* -webkit-text-stroke: 0.5px currentColor; */
+      /* paint-order: stroke fill; */
+      -webkit-text-stroke: 0;
+      paint-order: normal;
       font-size: 14px;
       color: #000;
     }

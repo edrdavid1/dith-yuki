@@ -12,7 +12,8 @@ html, body, #root {
   box-sizing: border-box;
 }
 
-/* ─── GranaPadano (UI font; single Medium face covers all weights) ─────────── */
+/* ─── GranaPadano Medium (UI font) ─────────────────────────────────────────── */
+/* Previous TTF + synthetic weight range:
 @font-face {
   font-family: 'GranaPadano';
   src: url('/fonts/GranaPadano.ttf') format('truetype');
@@ -20,15 +21,34 @@ html, body, #root {
   font-style: normal;
   font-display: swap;
 }
+*/
+@font-face {
+  font-family: 'GranaPadano';
+  src: url('/fonts/GranaPadano-Medium.otf') format('opentype');
+  /* Single Medium cut — map every CSS weight to this face (no faux-bold). */
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* ─── Base ─────────────────────────────────────────────────────────────────── */
 
+html {
+  font-synthesis: none;
+  -webkit-text-stroke: 0;
+  paint-order: normal;
+}
+
 body {
   font-family: 'GranaPadano', 'Geneva', sans-serif;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
+  font-synthesis: none;
   /* Fake a bit of weight for single-cut GranaPadano (Medium). */
-  -webkit-text-stroke: 0.48px currentColor;
-  paint-order: stroke fill;
+  /* -webkit-text-stroke: 0.48px currentColor; */
+  /* paint-order: stroke fill; */
+  -webkit-text-stroke: 0;
+  paint-order: normal;
   background: #000;
   color: #000;
   font-size: 14px;

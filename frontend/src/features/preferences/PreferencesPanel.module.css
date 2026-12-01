@@ -51,7 +51,8 @@
 .preferences-section-title {
   margin: 0;
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   font-family: var(--font-family);
   border-bottom: var(--border);
   padding: 6px 0 8px;
@@ -77,8 +78,8 @@
   color: var(--color-black);
   opacity: 1;
   line-height: 1.45;
-  -webkit-text-stroke: 0;
-  paint-order: normal;
+  /* -webkit-text-stroke: 0; */
+  /* paint-order: normal; */
 }
 
 .preferences-hint + .preferences-btn-row,

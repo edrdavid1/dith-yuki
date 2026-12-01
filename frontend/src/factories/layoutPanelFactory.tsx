@@ -112,7 +112,7 @@ const ErrorPanel: React.FC<ErrorPanelProps> = ({ componentId }) => (
       padding: 16,
     }}
   >
-    <div style={{ fontWeight: 800, marginBottom: 4 }}>Unknown panel</div>
+    <div style={{ /* fontWeight: 800, */ fontWeight: 500, marginBottom: 4 }}>Unknown panel</div>
     <code style={{ fontSize: 13 }}>{componentId}</code>
   </div>
 );

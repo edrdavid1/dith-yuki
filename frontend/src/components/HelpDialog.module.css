@@ -48,7 +48,8 @@
   margin: 0;
   font-family: var(--font-family);
   font-size: 24px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   line-height: 1.05;
   color: var(--color-black);
   text-align: left;
@@ -58,7 +59,8 @@
   margin: 0;
   font-family: var(--font-family);
   font-size: 13px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   line-height: 1.2;
   color: var(--text-label);
   text-align: left;
@@ -68,7 +70,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   margin: 2px 0 0;
   font-family: var(--font-family);
   font-size: 13px;
@@ -77,18 +79,18 @@
 }
 
 .help-developer-label {
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   flex-shrink: 0;
 }
 
-.help-developer-mark {
+.help-developer-logo {
   display: block;
-  height: 22px;
+  height: 14px;
   width: auto;
-  max-width: 118px;
-  flex-shrink: 1;
-  min-width: 0;
-  object-fit: contain;
+  flex-shrink: 0;
+  /* SVG already includes the vasdas wordmark — sit flush with the label. */
+  image-rendering: auto;
 }
 
 .help-section {
@@ -102,7 +104,8 @@
 .help-section-label {
   margin: 0;
   font-size: 13px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-label);
   border-bottom: var(--border);
   padding-bottom: 4px;
@@ -129,7 +132,8 @@
 .help-license-title {
   margin: 0 0 4px;
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
 }
 
 .help-license-copy {
@@ -175,7 +179,8 @@
   color: var(--text-color);
   font-family: var(--font-family);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   cursor: pointer;
   box-shadow: var(--shadow-inset-dark), var(--shadow-inset-light);
   display: inline-flex;
@@ -205,7 +210,8 @@
   padding: 0 12px;
   font-family: var(--font-family);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
   background: var(--bg-window);
   border: none;

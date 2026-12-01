@@ -32,7 +32,8 @@
 .pattern-section-label {
   margin: 0;
   font-size: 13px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-label);
   border-bottom: var(--border);
   padding-bottom: 4px;
@@ -43,8 +44,8 @@
   font-size: 12px;
   line-height: 1.4;
   color: var(--color-black);
-  -webkit-text-stroke: 0;
-  paint-order: normal;
+  /* -webkit-text-stroke: 0; */
+  /* paint-order: normal; */
 }
 
 .pattern-drop-zone {
@@ -83,7 +84,8 @@
   pointer-events: none;
   background: color-mix(in srgb, var(--bg-window) 78%, transparent);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
 }
 
@@ -130,7 +132,8 @@
 }
 
 .pattern-row-name {
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -193,7 +196,8 @@
   color: var(--text-color);
   font-family: var(--font-family);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   cursor: pointer;
   box-shadow: var(--shadow-inset-dark), var(--shadow-inset-light);
   display: inline-flex;

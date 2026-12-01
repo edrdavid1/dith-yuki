@@ -6,7 +6,8 @@
   border: none !important;
   font-family: inherit;
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
   display: flex;
   align-items: center;

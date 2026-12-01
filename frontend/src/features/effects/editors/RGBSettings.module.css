@@ -14,7 +14,8 @@
   cursor: pointer;
   font-size: 15px;
   font-family: var(--font-family);
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   box-shadow: var(--shadow-inset-dark), var(--shadow-inset-light);
 }
 
