@@ -58,6 +58,16 @@ pub struct OpenProjectResponse {
     pub width: u32,
     pub height: u32,
     pub path: String,
+    /// Format migrate ladder ran (warn + confirm overwrite on Save).
+    pub migrated: bool,
+    /// Opened view-only; Save / Save As must be refused.
+    pub read_only: bool,
+    /// Human-readable reason when `read_only` is true.
+    pub read_only_reason: Option<String>,
+    /// Soft estimate: large uncompressed raster payload (not a refuse).
+    pub size_warning: bool,
+    /// Soft-proof profile referenced but not present locally (proof forced off).
+    pub soft_proof_missing: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -714,12 +724,19 @@ impl DocumentService {
         use engine_io::sandbox;
         use engine_project::serialize::ProjectError;
         use engine_project::serialize::{read_png_file, save_project_to_path};
+        use std::sync::atomic::Ordering;
 
         let path = sandbox::ensure_extension(&path, "dyproj");
         let resolved = sandbox::resolve_export_path(&path, &["dyproj"])
             .map_err(|e| format!("Path error: {e}"))?;
 
         let session = self.state.require_session(doc_id)?;
+        if session.format_read_only.load(Ordering::Acquire) {
+            return Err(AppError::Generic(
+                "This project was created in a newer version and is open read-only. Export PNG is still available."
+                    .into(),
+            ));
+        }
         let _io_guard = session.begin_io();
         let snapshot = session.document_handle.snapshot();
         let doc = (*snapshot).clone();
@@ -749,6 +766,9 @@ impl DocumentService {
         if let Ok(mut guard) = session.project_path.lock() {
             *guard = Some(resolved.clone());
         }
+        session
+            .format_migrated
+            .store(false, std::sync::atomic::Ordering::Release);
 
         let stored = resolved.to_string_lossy().into_owned();
         crate::recent_files::record_from_app(
@@ -869,6 +889,10 @@ impl DocumentService {
         let (opened, staging) = opened;
         let width = opened.document.width;
         let height = opened.document.height;
+        let migrated = opened.migrated;
+        let size_warning = opened.size_warning;
+        let read_only_reason = opened.read_only.as_ref().map(|r| r.user_message());
+        let read_only = opened.read_only.is_some();
         let live_gen = 1u64;
 
         for entry in staging.entries.iter() {
@@ -881,19 +905,29 @@ impl DocumentService {
                 .insert_fresh_gen(key, tile, live_gen);
         }
         let mut new_doc = opened.document;
+        let mut soft_proof_missing: Option<String> = None;
         if let Ok(guard) = self.state.proof.lock() {
             if let Some(svc) = guard.as_ref() {
-                if svc.sanitize_config(&mut new_doc.soft_proof) {
+                let was_enabled = svc.sanitize_config(&mut new_doc.soft_proof);
+                if svc.profile_missing(&new_doc.soft_proof) {
+                    let msg = new_doc.soft_proof.missing_profile_message();
                     log::info!(
-                        "soft-proof disabled: profile {} not available locally",
+                        "soft-proof disabled: profile {} not available locally (was_enabled={was_enabled})",
                         new_doc.soft_proof.profile_id
                     );
+                    soft_proof_missing = Some(msg);
                 }
             }
         }
         new_doc.increment_generation();
         new_doc.generations.set_document_gen(live_gen);
         let session = self.state.spawn_session(new_doc);
+        session
+            .format_migrated
+            .store(migrated, std::sync::atomic::Ordering::Release);
+        session
+            .format_read_only
+            .store(read_only, std::sync::atomic::Ordering::Release);
         self.state.evict_inactive_for_pressure_if_needed();
         let doc_id = runtime_id;
         crate::undo::clear_history(&self.state, Some(&app_handle), doc_id)?;
@@ -921,6 +955,11 @@ impl DocumentService {
             width,
             height,
             path: stored,
+            migrated,
+            read_only,
+            read_only_reason,
+            size_warning,
+            soft_proof_missing,
         })
     }
 

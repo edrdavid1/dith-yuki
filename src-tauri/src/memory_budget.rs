@@ -7,9 +7,13 @@ pub const MIN_RAM_BUDGET_BYTES: usize = 512 * 1024 * 1024;
 pub const MAX_RAM_BUDGET_BYTES: usize = 4 * 1024 * 1024 * 1024;
 
 /// Floor for the adaptive document side limit (matches the former fixed cap).
-pub const MIN_DOCUMENT_DIMENSION: u32 = 8192;
+/// SYNC: `engine_project::serialize::limits::MIN_DOCUMENT_DIMENSION`.
+pub const MIN_DOCUMENT_DIMENSION: u32 =
+    engine_project::serialize::MIN_DOCUMENT_DIMENSION;
 /// Absolute interactive / product ceiling (device-adaptive, never above this).
-pub const ABS_MAX_DOCUMENT_DIMENSION: u32 = 32768;
+/// SYNC: `engine_project::serialize::limits::ABS_MAX_DOCUMENT_DIMENSION`.
+pub const ABS_MAX_DOCUMENT_DIMENSION: u32 =
+    engine_project::serialize::ABS_MAX_DOCUMENT_DIMENSION;
 /// RGBA f32 bytes per pixel used for peak import sizing.
 const F32_RGBA_BYTES: u64 = 16;
 

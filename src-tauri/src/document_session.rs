@@ -23,6 +23,10 @@ pub struct DocumentSession {
     pub history: crate::state::HistoryState,
     pub project_path: Mutex<Option<PathBuf>>,
     pub source_path: Mutex<Option<PathBuf>>,
+    /// Format migrate ladder ran (Phase 2 — warn + confirm before overwrite).
+    pub format_migrated: AtomicBool,
+    /// Opened read-only because the file needs a newer app (Phase 2).
+    pub format_read_only: AtomicBool,
     /// Last time this tab was activated (T6 LRU).
     pub last_active: Mutex<Instant>,
     /// In-flight save/export assemble count — close refuses while > 0.
@@ -183,6 +187,8 @@ impl AppState {
             history: crate::state::HistoryState::new(),
             project_path: Mutex::new(None),
             source_path: Mutex::new(None),
+            format_migrated: AtomicBool::new(false),
+            format_read_only: AtomicBool::new(false),
             last_active: Mutex::new(Instant::now()),
             io_inflight: AtomicUsize::new(0),
         });

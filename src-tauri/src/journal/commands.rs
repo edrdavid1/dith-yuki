@@ -202,10 +202,20 @@ pub async fn recover_journal(
 
     let width = opened.document.width;
     let height = opened.document.height;
+    let migrated = opened.migrated;
+    let size_warning = opened.size_warning;
+    let read_only_reason = opened.read_only.as_ref().map(|r| r.user_message());
+    let read_only = opened.read_only.is_some();
     let mut new_doc = opened.document;
     new_doc.increment_generation();
     new_doc.generations.set_document_gen(live_gen);
     let session = state.spawn_session(new_doc);
+    session
+        .format_migrated
+        .store(migrated, std::sync::atomic::Ordering::Release);
+    session
+        .format_read_only
+        .store(read_only, std::sync::atomic::Ordering::Release);
     state.evict_inactive_for_pressure_if_needed();
     let doc_id = runtime_id;
     crate::undo::clear_history(&state, Some(&app), doc_id)?;
@@ -244,6 +254,11 @@ pub async fn recover_journal(
         width,
         height,
         path,
+        migrated,
+        read_only,
+        read_only_reason,
+        size_warning,
+        soft_proof_missing: None,
     })
 }
 

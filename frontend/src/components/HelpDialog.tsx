@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SimpleBar from 'simplebar-react';
 import overlayStyles from '../features/document/NewProjectDialog.module.css';
@@ -9,32 +9,47 @@ import BugReportDialog from './BugReportDialog';
 import {
   APP_COPYRIGHT,
   APP_DEVELOPER,
+  APP_DEVELOPER_LOGO,
   APP_NAME,
+  PROJECT_FORMAT_VERSION,
 } from '../shared/appMeta';
 import {
   USER_AGREEMENT_BODY,
   USER_AGREEMENT_TITLE,
 } from '../shared/userAgreement';
 import { IS_DIRECT } from '../channel/flags';
+import { getAppVersion } from '../shared/ipc/updates';
 
 const cn = bind({ ...overlayStyles, ...styles });
 
 export interface HelpDialogProps {
   isOpen: boolean;
-  version: string;
   checking?: boolean;
+  /** Package version from Tauri; fetched on mount when omitted. */
+  version?: string;
   onClose: () => void;
   onCheckForUpdates?: () => void;
 }
 
 export default function HelpDialog({
   isOpen,
-  version,
   checking = false,
+  version: versionProp,
   onClose,
   onCheckForUpdates,
 }: HelpDialogProps) {
   const [reportOpen, setReportOpen] = useState(false);
+  const [version, setVersion] = useState(versionProp ?? '');
+
+  useEffect(() => {
+    if (versionProp) {
+      setVersion(versionProp);
+      return;
+    }
+    void getAppVersion()
+      .then(setVersion)
+      .catch(() => setVersion(''));
+  }, [versionProp]);
   const handleOverlayClick = useCallback(
     (e: React.MouseEvent) => {
       if (e.target === e.currentTarget) onClose();
@@ -76,13 +91,20 @@ export default function HelpDialog({
                     <img className={cn('help-logo')} src="/img/dith.png" alt="" />
                     <div className={cn('help-brand-text')}>
                       <h2 className={cn('help-app-name')}>{APP_NAME}</h2>
-                      <p className={cn('help-version')}>version {version || '…'}</p>
+                      <p className={cn('help-version')}>
+                        version: {version || '…'}
+                      </p>
+                      <p className={cn('help-version')}>
+                        project format: {PROJECT_FORMAT_VERSION}
+                      </p>
                       <p className={cn('help-developer')}>
                         <span className={cn('help-developer-label')}>Developer:</span>
                         <img
-                          className={cn('help-developer-mark')}
-                          src="/icons/vasdas-icon.svg"
+                          className={cn('help-developer-logo')}
+                          src={APP_DEVELOPER_LOGO}
                           alt={APP_DEVELOPER}
+                          width={67}
+                          height={17}
                         />
                       </p>
                     </div>

@@ -10,6 +10,15 @@ export interface OpenProjectResponse {
   width: number;
   height: number;
   path: string;
+  /** Format migrate ladder ran — warn and confirm before overwrite. */
+  migrated?: boolean;
+  /** Newer-format file opened view-only. */
+  read_only?: boolean;
+  read_only_reason?: string | null;
+  /** Soft estimate: large uncompressed raster payload (not a refuse). */
+  size_warning?: boolean;
+  /** Soft-proof ICC referenced but missing locally (proof forced off). */
+  soft_proof_missing?: string | null;
 }
 
 export async function saveProject(

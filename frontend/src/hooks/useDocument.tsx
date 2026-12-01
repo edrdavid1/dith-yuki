@@ -30,6 +30,9 @@ import ExportPrintDialog from '../components/ExportPrintDialog';
 import AsciiExportDialog from '../components/AsciiExportDialog';
 import BatchExportDialog from '../components/BatchExportDialog';
 import ShareCopyDialog from '../components/ShareCopyDialog';
+import FormatMigrateSaveDialog, {
+  type FormatMigrateSaveChoice,
+} from '../components/FormatMigrateSaveDialog';
 import type { ShareProjectCopyOptions } from '../shared/ipc/project';
 import {
   asciiClipboardText,
@@ -60,9 +63,20 @@ export function useDocument() {
   const [printExportOpen, setPrintExportOpen] = useState(false);
   const printExportResolver = useRef<((cfg: PrintExportConfig | null) => void) | null>(null);
   const [shareCopyOpen, setShareCopyOpen] = useState(false);
+  const [formatMigrateSaveOpen, setFormatMigrateSaveOpen] = useState(false);
+  const formatMigrateResolver = useRef<((choice: FormatMigrateSaveChoice) => void) | null>(
+    null
+  );
   const [asciiExportOpen, setAsciiExportOpen] = useState(false);
   const asciiResolver = useRef<((format: AsciiExportFormat | null) => void) | null>(null);
   const [batchExportOpen, setBatchExportOpen] = useState(false);
+
+  const askFormatMigrateSave = useCallback(async (): Promise<FormatMigrateSaveChoice> => {
+    return new Promise((resolve) => {
+      formatMigrateResolver.current = resolve;
+      setFormatMigrateSaveOpen(true);
+    });
+  }, []);
 
   const openImageAtFn = useCallback(
     async (filePath: string) => {
@@ -342,8 +356,42 @@ export function useDocument() {
 
   const saveProjectFn = useCallback(async (): Promise<boolean> => {
     if (!state.hasDocument || state.docId == null) return false;
+    if (state.formatReadOnly) {
+      dispatch(
+        setDocumentMeta({
+          notification:
+            state.formatReadOnlyReason ??
+            'This project is open read-only. Export PNG is still available.',
+        })
+      );
+      return false;
+    }
     const docId = state.docId;
     try {
+      if (state.projectPath && state.formatMigrated) {
+        const choice = await askFormatMigrateSave();
+        if (choice === 'cancel') return false;
+        if (choice === 'saveAs') {
+          const defaultPath = suggestedSaveDefaultPath({
+            projectPath: state.projectPath,
+            sourcePath: state.sourcePath,
+            extension: 'dyproj',
+          });
+          const filePath = await saveDialog({
+            filters: [{ name: 'Dither Project', extensions: ['dyproj'] }],
+            ...(defaultPath ? { defaultPath } : {}),
+          });
+          if (!filePath) return false;
+          const path = filePath.toLowerCase().endsWith('.dyproj')
+            ? filePath
+            : `${filePath}.dyproj`;
+          const result = await dispatch(saveProjectAs({ docId, path }));
+          return saveProjectAs.fulfilled.match(result);
+        }
+        // overwrite
+        const result = await dispatch(saveProject({ docId, path: null }));
+        return saveProject.fulfilled.match(result);
+      }
       if (state.projectPath) {
         const result = await dispatch(saveProject({ docId, path: null }));
         return saveProject.fulfilled.match(result);
@@ -366,10 +414,30 @@ export function useDocument() {
     } catch {
       return false;
     }
-  }, [dispatch, state.docId, state.hasDocument, state.projectPath, state.sourcePath]);
+  }, [
+    askFormatMigrateSave,
+    dispatch,
+    state.docId,
+    state.formatMigrated,
+    state.formatReadOnly,
+    state.formatReadOnlyReason,
+    state.hasDocument,
+    state.projectPath,
+    state.sourcePath,
+  ]);
 
   const saveProjectAsFn = useCallback(async () => {
     if (!state.hasDocument || state.docId == null) return;
+    if (state.formatReadOnly) {
+      dispatch(
+        setDocumentMeta({
+          notification:
+            state.formatReadOnlyReason ??
+            'This project is open read-only. Export PNG is still available.',
+        })
+      );
+      return;
+    }
     const docId = state.docId;
     try {
       const defaultPath = suggestedSaveDefaultPath({
@@ -389,7 +457,15 @@ export function useDocument() {
     } catch {
       // Dialog cancel / IPC errors handled in thunk
     }
-  }, [dispatch, state.docId, state.hasDocument, state.projectPath, state.sourcePath]);
+  }, [
+    dispatch,
+    state.docId,
+    state.formatReadOnly,
+    state.formatReadOnlyReason,
+    state.hasDocument,
+    state.projectPath,
+    state.sourcePath,
+  ]);
 
   const shareProjectCopyFn = useCallback(async () => {
     if (!state.hasDocument || state.docId == null) return;
@@ -591,6 +667,17 @@ export function useDocument() {
           isOpen={shareCopyOpen}
           onExport={(opts) => void runShareCopyExport(opts)}
           onCancel={() => setShareCopyOpen(false)}
+        />
+        <FormatMigrateSaveDialog
+          isOpen={formatMigrateSaveOpen}
+          basename={
+            state.projectPath?.split(/[/\\]/).pop() ?? 'project.dyproj'
+          }
+          onChoice={(choice) => {
+            setFormatMigrateSaveOpen(false);
+            formatMigrateResolver.current?.(choice);
+            formatMigrateResolver.current = null;
+          }}
         />
         <BatchExportDialog
           isOpen={batchExportOpen}
