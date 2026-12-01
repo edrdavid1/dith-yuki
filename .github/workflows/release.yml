@@ -155,7 +155,9 @@ jobs:
             See [docs/RELEASE.md](https://github.com/edrdavid1/dith-yuki/blob/main/docs/RELEASE.md).
           releaseDraft: false
           prerelease: false
-          args: --features channel-direct --config src-tauri/channels/direct.conf.json --bundles app,dmg
+          # Explicit universal target so tauri-action looks under
+          # target/universal-apple-darwin/… (not target/release/…_aarch64).
+          args: --features channel-direct --config src-tauri/channels/direct.conf.json --target universal-apple-darwin --bundles app,dmg
 
       - name: Build and publish (macOS, Apple notarized)
         id: tauri_apple
@@ -203,7 +205,7 @@ jobs:
             See [docs/RELEASE.md](https://github.com/edrdavid1/dith-yuki/blob/main/docs/RELEASE.md).
           releaseDraft: false
           prerelease: false
-          args: --features channel-direct --config src-tauri/channels/direct.conf.json --bundles app,dmg
+          args: --features channel-direct --config src-tauri/channels/direct.conf.json --target universal-apple-darwin --bundles app,dmg
 
   # ── Windows (second wave; same release) ────────────────────────────────────
   windows:
