@@ -281,8 +281,8 @@ fn try_read_envelope(path: &Path) -> Result<LayoutEnvelope, ReadFail> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(ReadFail::Missing),
         Err(e) => return Err(ReadFail::Corrupt(format!("io: {e}"))),
     };
-    let value: Value = serde_json::from_str(&contents)
-        .map_err(|e| ReadFail::Corrupt(format!("parse: {e}")))?;
+    let value: Value =
+        serde_json::from_str(&contents).map_err(|e| ReadFail::Corrupt(format!("parse: {e}")))?;
     parse_envelope_value(value).map_err(ReadFail::Corrupt)
 }
 
@@ -352,17 +352,19 @@ fn quarantine_corrupt(path: &Path) {
     }
 }
 
-fn atomic_write_with_bak(final_path: &Path, bak_path: &Path, bytes: &[u8]) -> Result<(), ShellLayoutError> {
+fn atomic_write_with_bak(
+    final_path: &Path,
+    bak_path: &Path,
+    bytes: &[u8],
+) -> Result<(), ShellLayoutError> {
     let tmp_path = final_path.with_extension("json.tmp");
 
     {
         let mut file = File::create(&tmp_path)
             .map_err(|e| ShellLayoutError::Write(format!("create temp: {e}")))?;
-        file
-            .write_all(bytes)
+        file.write_all(bytes)
             .map_err(|e| ShellLayoutError::Write(format!("write temp: {e}")))?;
-        file
-            .sync_all()
+        file.sync_all()
             .map_err(|e| ShellLayoutError::Write(format!("fsync temp: {e}")))?;
     }
 
@@ -430,7 +432,10 @@ mod tests {
         p.save(&sample_envelope()).unwrap();
         let loaded = p.load().unwrap();
         assert_eq!(loaded.version, 1);
-        assert_eq!(loaded.left["layout"]["children"][0]["children"][0]["component"], "layers");
+        assert_eq!(
+            loaded.left["layout"]["children"][0]["children"][0]["component"],
+            "layers"
+        );
         assert!(loaded.notice.is_none());
         assert!(dir.path().join(LAYOUT_FILENAME).exists());
     }
@@ -447,10 +452,14 @@ mod tests {
 
         assert!(dir.path().join(LAYOUT_BAK_FILENAME).exists());
         assert!(!dir.path().join("layout.json.tmp").exists());
-        let bak: Value =
-            serde_json::from_str(&fs::read_to_string(dir.path().join(LAYOUT_BAK_FILENAME)).unwrap())
-                .unwrap();
-        assert_eq!(bak["left"]["layout"]["children"][0]["children"][0]["component"], "layers");
+        let bak: Value = serde_json::from_str(
+            &fs::read_to_string(dir.path().join(LAYOUT_BAK_FILENAME)).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            bak["left"]["layout"]["children"][0]["children"][0]["component"],
+            "layers"
+        );
     }
 
     #[test]
@@ -463,7 +472,10 @@ mod tests {
         // Simulate leftover tmp from a crash mid-write — primary must stay intact.
         fs::write(dir.path().join("layout.json.tmp"), "{broken").unwrap();
         let loaded = p.load().unwrap();
-        assert_eq!(loaded.left["layout"]["children"][0]["children"][0]["component"], "layers");
+        assert_eq!(
+            loaded.left["layout"]["children"][0]["children"][0]["component"],
+            "layers"
+        );
         let after = fs::read_to_string(dir.path().join(LAYOUT_FILENAME)).unwrap();
         assert_eq!(before, after);
     }
@@ -483,7 +495,10 @@ mod tests {
 
         let loaded = p.load().unwrap();
         assert_eq!(loaded.notice, Some(LayoutLoadNotice::RecoveredBak));
-        assert_eq!(loaded.left["layout"]["children"][0]["children"][0]["component"], "layers");
+        assert_eq!(
+            loaded.left["layout"]["children"][0]["children"][0]["component"],
+            "layers"
+        );
         // Corrupt quarantined
         let corrupt: Vec<_> = fs::read_dir(dir.path())
             .unwrap()

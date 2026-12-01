@@ -4,24 +4,24 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use engine_project::{
-    apply_frame_stable_context, cell_grid_crop_size, chip_action, chip_cache_begin_job,
-    chip_cache_epoch, chip_cache_invalidate, chip_cache_put, chip_stub_for_context,
-    chip_stub_pending, chip_stub_validation_failed, clear_wrap_padding_in_tree, collect_frame_paths,
-    context_result_chip_hash, evaluate_gamedev_chips, evaluate_gamedev_chips_with_result,
-    flatten_bottom_to_top, gamedev_cache_invalidation, period_snap_crop_size,
-    process_frame_set_to_folder, seam_mode_for_layer, should_lock_pattern_phase,
-    switch_filters_to_frame_stable, threshold_alpha_rgba_f32, validate_seams_rgba8, ChipCache,
-    FilterParams, FrameSetReport, GamedevCacheLayer, GamedevChip, GamedevContext, GamedevJob,
-    HeadlessOutputFormat, LayerRef, MaskPolicy,
-};
 use engine_project::filters::full_document::{
     apply_post_to_fd_result, assemble_layer_rgba_f32, full_document_result_to_rgba8,
     layer_needs_full_document, peek_full_document,
 };
 use engine_project::layer::{Layer, LayerNode};
 use engine_project::serialize::build_processed_composite_rgba8;
-use engine_project::types::{LayerKind, LayerId, TileBounds};
+use engine_project::types::{LayerId, LayerKind, TileBounds};
+use engine_project::{
+    apply_frame_stable_context, cell_grid_crop_size, chip_action, chip_cache_begin_job,
+    chip_cache_epoch, chip_cache_invalidate, chip_cache_put, chip_stub_for_context,
+    chip_stub_pending, chip_stub_validation_failed, clear_wrap_padding_in_tree,
+    collect_frame_paths, context_result_chip_hash, evaluate_gamedev_chips,
+    evaluate_gamedev_chips_with_result, flatten_bottom_to_top, gamedev_cache_invalidation,
+    period_snap_crop_size, process_frame_set_to_folder, seam_mode_for_layer,
+    should_lock_pattern_phase, switch_filters_to_frame_stable, threshold_alpha_rgba_f32,
+    validate_seams_rgba8, ChipCache, FilterParams, FrameSetReport, GamedevCacheLayer, GamedevChip,
+    GamedevContext, GamedevJob, HeadlessOutputFormat, LayerRef, MaskPolicy,
+};
 use engine_tiles::decompose::decompose_image_to_tiles_at_generation;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -84,17 +84,11 @@ pub struct GamedevChipsEvent {
 fn chip_caches(
     state: &AppState,
 ) -> Result<std::sync::MutexGuard<'_, std::collections::HashMap<u32, ChipCache>>, String> {
-    state
-        .gamedev_chip_caches
-        .lock()
-        .map_err(|e| e.to_string())
+    state.gamedev_chip_caches.lock().map_err(|e| e.to_string())
 }
 
 fn emit_chips(app: &AppHandle, doc_id: u32, chips: Vec<GamedevChip>) {
-    let _ = app.emit(
-        "gamedev-chips",
-        GamedevChipsEvent { doc_id, chips },
-    );
+    let _ = app.emit("gamedev-chips", GamedevChipsEvent { doc_id, chips });
 }
 
 /// First bottom-most leaf with an enabled dither filter (else first leaf).
@@ -162,11 +156,7 @@ fn sync_dither_alpha_in_tree(nodes: &mut [LayerNode], no_dither_alpha: bool) {
 }
 
 /// Threshold every raster leaf's raw pixels per `GamedevContext.alpha`.
-fn threshold_document_alpha(
-    state: &AppState,
-    doc_id: u32,
-    app: &AppHandle,
-) -> Result<(), String> {
+fn threshold_document_alpha(state: &AppState, doc_id: u32, app: &AppHandle) -> Result<(), String> {
     let session = state.require_session(doc_id)?;
     let snap = session.document_handle.snapshot();
     let policy = snap.gamedev.alpha.clone();
@@ -178,14 +168,8 @@ fn threshold_document_alpha(
             if layer.kind != LayerKind::Raster {
                 continue;
             }
-            let mut rgba = assemble_layer_rgba_f32(
-                &state.tiles.tile_cache,
-                layer,
-                w,
-                h,
-                snap.id.0,
-            )
-            .map_err(|e| e.to_string())?;
+            let mut rgba = assemble_layer_rgba_f32(&state.tiles.tile_cache, layer, w, h, snap.id.0)
+                .map_err(|e| e.to_string())?;
             threshold_alpha_rgba_f32(&mut rgba, &policy);
             updated.push((layer.id.0, rgba));
         }
@@ -194,7 +178,10 @@ fn threshold_document_alpha(
 
     for (layer_id, _) in &updated {
         state.tiles.tile_cache.evict_layer(doc_id, *layer_id);
-        state.tiles.full_document.invalidate_layer(doc_id, *layer_id);
+        state
+            .tiles
+            .full_document
+            .invalidate_layer(doc_id, *layer_id);
     }
 
     let live_gen = session
@@ -310,7 +297,10 @@ fn crop_document_to_period(
 
     for (layer_id, _) in &cropped {
         state.tiles.tile_cache.evict_layer(doc_id, *layer_id);
-        state.tiles.full_document.invalidate_layer(doc_id, *layer_id);
+        state
+            .tiles
+            .full_document
+            .invalidate_layer(doc_id, *layer_id);
     }
 
     let live_gen = session
@@ -368,13 +358,9 @@ fn try_chip_validation_rgba8(
     document_gen: u64,
 ) -> Result<Option<Vec<u8>>, String> {
     if layer_needs_full_document(layer, doc, true) {
-        let Some(peeked) = peek_full_document(
-            &state.tiles.full_document,
-            layer,
-            doc,
-            document_gen,
-            true,
-        ) else {
+        let Some(peeked) =
+            peek_full_document(&state.tiles.full_document, layer, doc, document_gen, true)
+        else {
             return Ok(None);
         };
         let finished = if peeked.needs_post {
@@ -426,8 +412,8 @@ fn validate_and_build_chips(
         return Ok((ctx, early, gen));
     };
     let mode = seam_mode_for_layer(&layer);
-    let report = validate_seams_rgba8(&rgba, w, h, mode)
-        .map_err(|e| format!("validate_seams: {e}"))?;
+    let report =
+        validate_seams_rgba8(&rgba, w, h, mode).map_err(|e| format!("validate_seams: {e}"))?;
     let chips = evaluate_gamedev_chips_with_result(&layer, &ctx, w, h, Some(&report), Some(&rgba));
     Ok((ctx, chips, gen))
 }
@@ -473,20 +459,14 @@ fn spawn_chip_validation(state: Arc<AppState>, app: AppHandle, doc_id: u32) {
     };
     tauri::async_runtime::spawn(async move {
         let state_for_compute = Arc::clone(&state);
-        let result =
-            tauri::async_runtime::spawn_blocking(move || validate_and_build_chips(&state_for_compute, doc_id))
-                .await;
+        let result = tauri::async_runtime::spawn_blocking(move || {
+            validate_and_build_chips(&state_for_compute, doc_id)
+        })
+        .await;
         match result {
             Ok(Ok((ctx, chips, gen))) => {
-                let _ = store_and_emit_chips(
-                    &state,
-                    &app,
-                    doc_id,
-                    &ctx,
-                    chips,
-                    gen,
-                    expected_epoch,
-                );
+                let _ =
+                    store_and_emit_chips(&state, &app, doc_id, &ctx, chips, gen, expected_epoch);
             }
             Ok(Err(e)) => {
                 log::warn!("gamedev chip validation failed: {e}");
@@ -559,12 +539,7 @@ pub fn set_gamedev_context(
                     .invalidate_layer(req.doc_id, layer.id.0);
             }
         }
-        emit_document_changed(
-            &app_handle,
-            "gamedev_context",
-            None,
-            Some(req.doc_id),
-        );
+        emit_document_changed(&app_handle, "gamedev_context", None, Some(req.doc_id));
         // One preview wave (with busy UI) — same path as filter edits. Without
         // this, TileCanvas re-requests while chip validation used to start a
         // second uncached FD mosaic in parallel.
@@ -755,8 +730,8 @@ pub fn collect_gamedev_frame_set(
     req: CollectGamedevFrameSetRequest,
     app_handle: AppHandle,
 ) -> Result<CollectGamedevFrameSetResponse, String> {
-    let paths = collect_frame_paths(PathBuf::from(&req.folder).as_path())
-        .map_err(|e| e.to_string())?;
+    let paths =
+        collect_frame_paths(PathBuf::from(&req.folder).as_path()).map_err(|e| e.to_string())?;
     let count = paths.len();
     let session = state.require_session(req.doc_id)?;
     session.document_handle.mutate(|doc| {

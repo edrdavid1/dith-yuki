@@ -17,8 +17,8 @@ use crate::filter::{FilterInstance, FilterParams};
 use crate::filters::blur_noise::blur_noise_spatial_radius_px;
 use crate::filters::clarity::CLARITY_RADIUS;
 use crate::filters::detail::detail_spatial_radius_px;
-use crate::filters::glow::glow_spatial_radius_px;
 use crate::filters::glitch::glitch_spatial_radius_px;
+use crate::filters::glow::glow_spatial_radius_px;
 
 const TILE_FULL_SIZE: i32 = (TILE_SIZE + 2 * HALO) as i32;
 /// Must match `adjust::MAX_BLUR_RADIUS` / `BLUR_PX_PER_UNIT`.

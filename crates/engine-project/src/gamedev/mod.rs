@@ -15,12 +15,10 @@ mod seams;
 
 pub use chips::{
     chip_action, chip_cache_begin_job, chip_cache_epoch, chip_cache_get, chip_cache_invalidate,
-    chip_cache_put,
-    chip_state_for_seam_report, chip_stub_for_context, chip_stub_pending,
-    chip_stub_validation_failed, context_chip_hash, context_result_chip_hash,
-    evaluate_alpha_chip, evaluate_cells_chip, evaluate_gamedev_chips,
-    evaluate_gamedev_chips_with_result, evaluate_seamless_chip, evaluate_stable_chip,
-    seamless_chip_from_tile,
+    chip_cache_put, chip_state_for_seam_report, chip_stub_for_context, chip_stub_pending,
+    chip_stub_validation_failed, context_chip_hash, context_result_chip_hash, evaluate_alpha_chip,
+    evaluate_cells_chip, evaluate_gamedev_chips, evaluate_gamedev_chips_with_result,
+    evaluate_seamless_chip, evaluate_stable_chip, seamless_chip_from_tile,
     seamless_chip_memory_gate, seamless_chip_period_snap, seamless_label_for_report, ChipCache,
     ChipState, GamedevChip, GamedevChipId,
 };

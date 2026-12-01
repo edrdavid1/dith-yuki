@@ -12,8 +12,8 @@ use crate::graph::{ComputeGraph, GpuPipelineKey, GraphNode};
 use crate::resident::{
     GpuTileCache, ReadbackRing, ResidentBayerPipelines, ResidentBlurNoisePipelines,
     ResidentCompositePipelines, ResidentCrosshatchPipelines, ResidentCrtPipelines,
-    ResidentDetailPipelines, ResidentGatherPipelines, ResidentGlowPipelines,
-    ResidentHalftonePipelines, ResidentLineScreenPipelines, ResidentCubeLutPipelines,
+    ResidentCubeLutPipelines, ResidentDetailPipelines, ResidentGatherPipelines,
+    ResidentGlowPipelines, ResidentHalftonePipelines, ResidentLineScreenPipelines,
     ResidentPaletteGuidedPipelines, ResidentPalettePipelines, ResidentPointwisePipelines,
     ResidentVoidAndClusterPipelines, ResidentWavePipelines, SlotHandle,
 };

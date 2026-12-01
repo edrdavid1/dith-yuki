@@ -74,10 +74,7 @@ impl Default for PaletteSource {
 #[serde(rename_all = "snake_case")]
 pub enum MaskPolicy {
     Free,
-    Fixed {
-        kind: MaskKind,
-        phase: u32,
-    },
+    Fixed { kind: MaskKind, phase: u32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

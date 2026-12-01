@@ -342,9 +342,7 @@ pub fn peek_dyproj_dimensions(zip_bytes: &[u8]) -> Result<(u32, u32), ProjectErr
     peek_dimensions_from_reader(&mut reader)
 }
 
-fn peek_dimensions_from_reader(
-    reader: &mut SecureZipArchive,
-) -> Result<(u32, u32), ProjectError> {
+fn peek_dimensions_from_reader(reader: &mut SecureZipArchive) -> Result<(u32, u32), ProjectError> {
     let manifest_bytes = reader.read_entry("manifest.json")?;
     let manifest_value = parse_value(&manifest_bytes, MAX_JSON_DEPTH)?;
     let manifest = normalize_manifest_value(manifest_value)?;
@@ -673,10 +671,7 @@ fn discard_mismatched_preview_caches(
         }
         if key == "thumbnail.png" {
             use crate::serialize::limits::ABS_MAX_DOCUMENT_DIMENSION;
-            if w == 0
-                || h == 0
-                || w > ABS_MAX_DOCUMENT_DIMENSION
-                || h > ABS_MAX_DOCUMENT_DIMENSION
+            if w == 0 || h == 0 || w > ABS_MAX_DOCUMENT_DIMENSION || h > ABS_MAX_DOCUMENT_DIMENSION
             {
                 verified.remove(key);
                 log::warn!("preview cache thumbnail.png {w}×{h} outside limits — ignored");

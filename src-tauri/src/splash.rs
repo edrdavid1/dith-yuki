@@ -77,7 +77,8 @@ pub fn set_stage(app: &AppHandle, text: &str) {
 /// Push the Cargo package version into the splash UI (no hardcoded frontend version).
 pub fn inject_app_version(app: &AppHandle) {
     if let Some(splash) = app.get_webview_window("splash") {
-        let arg = serde_json::to_string(env!("CARGO_PKG_VERSION")).unwrap_or_else(|_| "\"\"".into());
+        let arg =
+            serde_json::to_string(env!("CARGO_PKG_VERSION")).unwrap_or_else(|_| "\"\"".into());
         // Stash on window first so a late-loading splash script can still apply it.
         let _ = splash.eval(&format!(
             "window.__APP_VERSION__={arg};window.setAppVersion&&window.setAppVersion(window.__APP_VERSION__);"

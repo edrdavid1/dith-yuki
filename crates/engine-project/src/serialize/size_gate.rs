@@ -56,14 +56,15 @@ pub fn validate_document_size(
             max_pixels: gate.max_pixels,
         });
     }
-    let pixels = (width as u64)
-        .checked_mul(height as u64)
-        .ok_or(ProjectError::DocumentTooLarge {
-            width,
-            height,
-            max_side: gate.max_dimension,
-            max_pixels: gate.max_pixels,
-        })?;
+    let pixels =
+        (width as u64)
+            .checked_mul(height as u64)
+            .ok_or(ProjectError::DocumentTooLarge {
+                width,
+                height,
+                max_side: gate.max_dimension,
+                max_pixels: gate.max_pixels,
+            })?;
     if pixels > gate.max_pixels {
         return Err(ProjectError::DocumentTooLarge {
             width,

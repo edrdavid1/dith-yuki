@@ -1468,10 +1468,7 @@ mod tests {
         let mut doc = Document::new(DocumentId::new(1), 8, 8);
         let mut layer = Layer::new(LayerId::new(1), LayerKind::Raster, 8, 8);
         let a = atkinson_filter();
-        let b = FilterInstance::new(
-            FilterKind::Crt,
-            crate::filter::crt_params(2, 0.5, 0.0),
-        );
+        let b = FilterInstance::new(FilterKind::Crt, crate::filter::crt_params(2, 0.5, 0.0));
         let c = FilterInstance::new(
             FilterKind::Glow,
             FilterParams::Glow {

@@ -391,14 +391,7 @@ where
         }
     }
     let dithered = f(&small, bw, bh)?;
-    expand_block_lattice(
-        &dithered,
-        input,
-        width,
-        height,
-        ps,
-        dither_alpha,
-    )
+    expand_block_lattice(&dithered, input, width, height, ps, dither_alpha)
 }
 
 /// Approximate blocked Floyd–Steinberg with left/top warm-up.

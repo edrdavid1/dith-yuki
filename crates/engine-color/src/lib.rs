@@ -44,19 +44,17 @@ pub use print_export::{
 pub use soft_proof::{
     is_builtin_profile_id, soft_proof_config_hash, SoftProofConfig, SoftProofError,
     SoftProofIntent, SoftProofLut3D, SoftProofTransform, BUILTIN_FOGRA51_ID, BUILTIN_FOGRA52_ID,
-    BUILTIN_PROFILE_REVISION, DEFAULT_PROOF_LUT_SIZE,
-    FALLBACK_PROOF_LUT_SIZE, LUT_MAX_DELTA_E2000, LUT_SIZE_CANDIDATES,
+    BUILTIN_PROFILE_REVISION, DEFAULT_PROOF_LUT_SIZE, FALLBACK_PROOF_LUT_SIZE, LUT_MAX_DELTA_E2000,
+    LUT_SIZE_CANDIDATES,
 };
 pub use test_icc::{fogra51_fixture_path, load_fogra51_fixture};
 
 pub use auto_interpolate::{auto_interpolate, would_auto_interpolate, AutoInterpolateResult};
 pub use brightness_sorted::BrightnessSortedPalette;
+pub use cube_lut::{global_cube_lut_cache, CubeLut3D, CubeLutCache, CubeLutError, MAX_CUBE_SIZE};
 pub use palette_guided::{
     default_channel_levels, palette_channel_ranges, quantize_channel_guided, ChannelRange,
     PaletteChannelRangeCache,
-};
-pub use cube_lut::{
-    global_cube_lut_cache, CubeLut3D, CubeLutCache, CubeLutError, MAX_CUBE_SIZE,
 };
 pub use palette_lut::{PaletteLut3D, PaletteLutCache, DEFAULT_LUT_SIZE};
 

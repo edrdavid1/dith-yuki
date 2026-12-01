@@ -19,7 +19,6 @@ mod export_job;
 mod file_bookmarks;
 mod file_log;
 mod flex_popout_lifecycle;
-mod shell_layout_persistence;
 #[cfg(test)]
 mod fs_ed_b1_merge_tests;
 #[cfg(test)]
@@ -41,7 +40,6 @@ mod macos_dock_bounce;
 mod macos_first_mouse;
 #[cfg(target_os = "macos")]
 mod macos_title;
-mod splash;
 mod memory_budget;
 mod native_menu;
 mod pattern_library;
@@ -55,6 +53,8 @@ mod recent_files;
 #[cfg(test)]
 mod second_interaction_harness;
 mod services;
+mod shell_layout_persistence;
+mod splash;
 mod state;
 #[cfg(test)]
 mod step0_harness;
@@ -181,7 +181,11 @@ fn main() {
 
     // `dep:tauri-macos-haptics` alone does not set this cfg — Cargo.toml must
     // list the optional-dep feature name (`tauri-macos-haptics`) on the channel.
-    #[cfg(any(feature = "tauri-macos-haptics", feature = "channel-direct", feature = "channel-msstore"))]
+    #[cfg(any(
+        feature = "tauri-macos-haptics",
+        feature = "channel-direct",
+        feature = "channel-msstore"
+    ))]
     let builder = builder.plugin(tauri_macos_haptics::init());
 
     let app = builder
@@ -361,10 +365,9 @@ fn main() {
                                 // on the exact same origin (2nd/3rd float looked stuck).
                                 let cascade = (n as i32).saturating_mul(32);
                                 let (x, y) = match req_pos {
-                                    Some(p) => (
-                                        p.x.round() as i32 + cascade,
-                                        p.y.round() as i32 + cascade,
-                                    ),
+                                    Some(p) => {
+                                        (p.x.round() as i32 + cascade, p.y.round() as i32 + cascade)
+                                    }
                                     None => {
                                         // Fall back beside the main window.
                                         if let Some(main) =

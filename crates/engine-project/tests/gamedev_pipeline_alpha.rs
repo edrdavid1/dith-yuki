@@ -2,8 +2,8 @@
 
 use engine_project::{
     apply_alpha_policy_rgba8, clear_transparent_rgb_rgba8, evaluate_alpha_chip,
-    has_semi_transparent_rgba8, integer_nearest_upscale_rgba8, threshold_alpha_rgba8,
-    AlphaPolicy, ChipState, GamedevContext,
+    has_semi_transparent_rgba8, integer_nearest_upscale_rgba8, threshold_alpha_rgba8, AlphaPolicy,
+    ChipState, GamedevContext,
 };
 
 #[test]

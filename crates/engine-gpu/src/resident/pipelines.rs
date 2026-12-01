@@ -1264,7 +1264,12 @@ impl ResidentCrtPipelines {
                 params.phosphor_bleed,
                 params.sharpness,
             ],
-            p3: [params.doc_w as f32, params.doc_h as f32, params.scale as f32, 0.0],
+            p3: [
+                params.doc_w as f32,
+                params.doc_h as f32,
+                params.scale as f32,
+                0.0,
+            ],
         };
         let uniform_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("resident-crt-uniforms"),
@@ -1985,19 +1990,36 @@ impl ResidentDetailPipelines {
         if clarity.abs() > 1e-6 {
             let u12 = Self::make_uniforms(device, clarity, sharpness, 12.0);
             self.dispatch_pass(
-                device, encoder, &self.premultiply, &u12, &src, &src, &a, "dt-c-premul",
+                device,
+                encoder,
+                &self.premultiply,
+                &u12,
+                &src,
+                &src,
+                &a,
+                "dt-c-premul",
+            );
+            self.dispatch_pass(device, encoder, &self.blur_h, &u12, &src, &a, &b, "dt-c-h");
+            self.dispatch_pass(device, encoder, &self.blur_v, &u12, &src, &b, &a, "dt-c-v");
+            self.dispatch_pass(
+                device,
+                encoder,
+                &self.clarity,
+                &u12,
+                &src,
+                &a,
+                &b,
+                "dt-clarity",
             );
             self.dispatch_pass(
-                device, encoder, &self.blur_h, &u12, &src, &a, &b, "dt-c-h",
-            );
-            self.dispatch_pass(
-                device, encoder, &self.blur_v, &u12, &src, &b, &a, "dt-c-v",
-            );
-            self.dispatch_pass(
-                device, encoder, &self.clarity, &u12, &src, &a, &b, "dt-clarity",
-            );
-            self.dispatch_pass(
-                device, encoder, &self.unpremultiply, &u12, &src, &b, &a, "dt-c-unpremul",
+                device,
+                encoder,
+                &self.unpremultiply,
+                &u12,
+                &src,
+                &b,
+                &a,
+                "dt-c-unpremul",
             );
             ResidentBayerPipelines::copy_layer(
                 encoder,
@@ -2012,16 +2034,26 @@ impl ResidentDetailPipelines {
             let src2 = Self::layer_view(resident, resident_layer, "dt-src2");
             let u2 = Self::make_uniforms(device, clarity, sharpness, 2.0);
             self.dispatch_pass(
-                device, encoder, &self.premultiply, &u2, &src2, &src2, &a, "dt-s-premul",
+                device,
+                encoder,
+                &self.premultiply,
+                &u2,
+                &src2,
+                &src2,
+                &a,
+                "dt-s-premul",
             );
+            self.dispatch_pass(device, encoder, &self.blur_h, &u2, &src2, &a, &b, "dt-s-h");
+            self.dispatch_pass(device, encoder, &self.blur_v, &u2, &src2, &b, &a, "dt-s-v");
             self.dispatch_pass(
-                device, encoder, &self.blur_h, &u2, &src2, &a, &b, "dt-s-h",
-            );
-            self.dispatch_pass(
-                device, encoder, &self.blur_v, &u2, &src2, &b, &a, "dt-s-v",
-            );
-            self.dispatch_pass(
-                device, encoder, &self.sharpen, &u2, &src2, &a, &b, "dt-sharpen",
+                device,
+                encoder,
+                &self.sharpen,
+                &u2,
+                &src2,
+                &a,
+                &b,
+                "dt-sharpen",
             );
             ResidentBayerPipelines::copy_layer(
                 encoder,

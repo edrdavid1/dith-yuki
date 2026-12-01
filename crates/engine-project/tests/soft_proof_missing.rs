@@ -30,8 +30,7 @@ fn manifest(width: u32, height: u32) -> String {
 
 #[test]
 fn open_with_unknown_import_profile_succeeds() {
-    let profile_id =
-        "import:deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef";
+    let profile_id = "import:deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef";
     let doc = format!(
         r#"{{
   "id": 1,
@@ -78,8 +77,7 @@ fn open_with_unknown_import_profile_succeeds() {
 fn missing_profile_round_trips_on_save() {
     let staging = TileCache::new(8 * 1024 * 1024);
     let mut opened = {
-        let profile_id =
-            "import:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let profile_id = "import:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         let doc = format!(
             r#"{{
   "id": 1,

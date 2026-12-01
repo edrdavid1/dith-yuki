@@ -11,8 +11,7 @@ use crate::document_session::{emit_tabs_changed, maybe_emit_memory_warning};
 use crate::services::{layer_service::LayerIdResponse, AppError};
 
 /// Absolute product ceiling (device-adaptive limit never exceeds this).
-pub const MAX_DOCUMENT_DIMENSION: u32 =
-    crate::memory_budget::ABS_MAX_DOCUMENT_DIMENSION;
+pub const MAX_DOCUMENT_DIMENSION: u32 = crate::memory_budget::ABS_MAX_DOCUMENT_DIMENSION;
 pub const IMAGE_IMPORT_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -172,8 +171,7 @@ fn decode_image_to_rgba_f32(
     limits: crate::memory_budget::DocumentSizeLimits,
 ) -> Result<(u32, u32, Vec<f32>), String> {
     // Reject oversize before decoding pixels into RAM.
-    let (hint_w, hint_h) =
-        image::image_dimensions(path).map_err(|e| format!("IO error: {e}"))?;
+    let (hint_w, hint_h) = image::image_dimensions(path).map_err(|e| format!("IO error: {e}"))?;
     validate_document_dimensions(hint_w, hint_h, limits)?;
 
     let img = image::open(path).map_err(|e| format!("IO error: {e}"))?;
@@ -405,9 +403,7 @@ fn export_sprite_sheet_cells(
 ) -> Result<(), AppError> {
     use engine_project::layer::LayerRef;
     use engine_project::serialize::pixels::assemble_layer_rgba8;
-    use engine_project::{
-        flatten_bottom_to_top, rgba8_to_f32, HeadlessOutputFormat,
-    };
+    use engine_project::{flatten_bottom_to_top, rgba8_to_f32, HeadlessOutputFormat};
     use std::path::Path;
     use std::sync::atomic::AtomicBool;
 

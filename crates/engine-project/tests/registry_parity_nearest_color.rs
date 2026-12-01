@@ -98,9 +98,7 @@ fn nearest_color_oklab_matches_palette_quantize_nearest() {
             "palette_id": palette_id,
             "metric": "srgb",
         })),
-        engine_registry::GpuEligibility::Cpu(
-            engine_registry::CpuCheckpointKind::UnsupportedFilter
-        ),
+        engine_registry::GpuEligibility::Cpu(engine_registry::CpuCheckpointKind::UnsupportedFilter),
         "nearest_color non-Oklab stays CPU"
     );
 

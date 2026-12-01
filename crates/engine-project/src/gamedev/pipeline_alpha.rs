@@ -128,7 +128,12 @@ pub fn integer_nearest_upscale_rgba_f32(
     let h = height as usize;
     let expected = w.saturating_mul(h).saturating_mul(4);
     if src.len() != expected {
-        return Err(format!("rgba length {} != {}×{}×4", src.len(), width, height));
+        return Err(format!(
+            "rgba length {} != {}×{}×4",
+            src.len(),
+            width,
+            height
+        ));
     }
     let nw = width.saturating_mul(factor);
     let nh = height.saturating_mul(factor);

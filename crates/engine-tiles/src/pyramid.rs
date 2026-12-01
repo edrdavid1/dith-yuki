@@ -40,9 +40,7 @@ fn is_binary_alpha(a: f32) -> bool {
 /// coverage back to opaque or transparent and unassociate RGB at full coverage.
 /// Soft mid-alpha sources keep a plain channel average.
 #[inline]
-fn downsample_associated_rgba(
-    samples: &[[f32; 4]],
-) -> [f32; 4] {
+fn downsample_associated_rgba(samples: &[[f32; 4]]) -> [f32; 4] {
     debug_assert!(!samples.is_empty());
     let n = samples.len() as f32;
     let mut sum_r = 0.0f32;

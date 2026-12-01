@@ -52,14 +52,13 @@ pub use journal_state::{
 };
 pub use limits::{
     png_body_decode_count, reset_png_body_decode_count, ArchiveLimits, ABS_MAX_DOCUMENT_DIMENSION,
-    MAX_DOCUMENT_PNG_PIXELS, MAX_EXT_TOTAL_BYTES, MAX_FILTERS_PER_LAYER, MAX_LAYERS,
-    MAX_PALETTE_COLORS, MAX_PALETTES, MIN_DOCUMENT_DIMENSION, SOFT_SIZE_WARN_BYTES,
+    MAX_DOCUMENT_PNG_PIXELS, MAX_EXT_TOTAL_BYTES, MAX_FILTERS_PER_LAYER, MAX_LAYERS, MAX_PALETTES,
+    MAX_PALETTE_COLORS, MIN_DOCUMENT_DIMENSION, SOFT_SIZE_WARN_BYTES,
 };
 pub use manifest::{
     build_dyproj_manifest_json, build_dyuki_manifest_json, build_manifest_files, check_open_gate,
-    OpenGateOutcome, ReadOnlyReason,
     normalize_manifest_value, verify_manifest_files, FileIntegrity, GeneratorInfo,
-    ManifestDocumentInfo, ManifestFiles, NormalizedManifest,
+    ManifestDocumentInfo, ManifestFiles, NormalizedManifest, OpenGateOutcome, ReadOnlyReason,
 };
 pub use migrate::{
     check_format_version, migrate_dyproj, migrate_dyuki, ArchiveKind, Manifest, ProjectError,
@@ -67,9 +66,8 @@ pub use migrate::{
 };
 pub use pattern::{
     export_pattern_from_document, import_pattern_into_document, pack_pattern_to_bytes,
-    peek_pattern_manifest,
-    unpack_pattern_from_bytes, write_pattern_to_path, ImportPatternResult, PalettePayload,
-    PatternExportMeta, PatternFilterFile, PatternManifest, UnpackedPattern,
+    peek_pattern_manifest, unpack_pattern_from_bytes, write_pattern_to_path, ImportPatternResult,
+    PalettePayload, PatternExportMeta, PatternFilterFile, PatternManifest, UnpackedPattern,
 };
 pub use pixels::{
     assemble_layer_png, assemble_layer_png_fast, build_composite_png, build_composite_rgba8,
@@ -84,7 +82,6 @@ pub use project::{
     read_cube_file, read_png_file, save_project_to_bytes, save_project_to_path, OpenProjectResult,
     SaveProjectResult,
 };
-pub use size_gate::{validate_document_size, DocumentSizeGate};
 pub use sanitize::{sanitize_display_string, sanitize_display_string_or, sanitize_filename};
 pub use secure_json::{parse_value as parse_json_value, SecureJsonError, MAX_JSON_DEPTH};
 pub use secure_zip::{ExpectedKind, SecureZipArchive, SecureZipError};
@@ -93,6 +90,7 @@ pub use share::{
     share_project_to_bytes, write_project_to_bytes, LossReport, ProjectWriteOptions,
     ShareCopyOptions,
 };
+pub use size_gate::{validate_document_size, DocumentSizeGate};
 pub use thumbnail::{
     build_pattern_thumbnail_png, build_thumbnail_png, build_thumbnail_png_cached,
     encode_thumbnail_png_deterministic, neutral_thumbnail_png, pattern_preview_sample_rgba8,

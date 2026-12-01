@@ -222,5 +222,4 @@ mod tests {
         atomic_write_in_dir(&path, b"via-tmp", &std::env::temp_dir()).unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"via-tmp");
     }
-
 }

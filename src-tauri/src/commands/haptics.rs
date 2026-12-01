@@ -11,12 +11,14 @@ pub fn perform_slider_haptic(app: AppHandle, pattern: u64) -> Result<(), String>
     // Must match channels that enable the `tauri-macos-haptics` optional dep.
     #[cfg(all(
         target_os = "macos",
-        any(feature = "tauri-macos-haptics", feature = "channel-direct", feature = "channel-msstore")
+        any(
+            feature = "tauri-macos-haptics",
+            feature = "channel-direct",
+            feature = "channel-msstore"
+        )
     ))]
     {
-        use tauri_macos_haptics::haptics::{
-            HapticFeedbackManager, HapticPattern, PerformanceTime,
-        };
+        use tauri_macos_haptics::haptics::{HapticFeedbackManager, HapticPattern, PerformanceTime};
 
         let pattern = match pattern {
             0 => HapticPattern::Alignment,
@@ -30,8 +32,7 @@ pub fn perform_slider_haptic(app: AppHandle, pattern: u64) -> Result<(), String>
         };
 
         app.run_on_main_thread(move || {
-            HapticFeedbackManager::default_performer()
-                .perform(pattern, Some(PerformanceTime::Now));
+            HapticFeedbackManager::default_performer().perform(pattern, Some(PerformanceTime::Now));
         })
         .map_err(|e| format!("run_on_main_thread failed: {e}"))?;
         Ok(())
@@ -39,7 +40,11 @@ pub fn perform_slider_haptic(app: AppHandle, pattern: u64) -> Result<(), String>
 
     #[cfg(not(all(
         target_os = "macos",
-        any(feature = "tauri-macos-haptics", feature = "channel-direct", feature = "channel-msstore")
+        any(
+            feature = "tauri-macos-haptics",
+            feature = "channel-direct",
+            feature = "channel-msstore"
+        )
     )))]
     {
         let _ = (app, pattern);

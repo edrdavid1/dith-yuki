@@ -1330,12 +1330,18 @@ mod tests {
             x: 0,
             y: 0,
         };
-        cache.get_or_insert(key_doc(1, 0, 0, CacheStage::Raw), Arc::new(PixelTile::new()));
+        cache.get_or_insert(
+            key_doc(1, 0, 0, CacheStage::Raw),
+            Arc::new(PixelTile::new()),
+        );
         cache.get_or_insert(
             key_doc(1, 0, 0, CacheStage::Dithered),
             Arc::new(PixelTile::new()),
         );
-        cache.get_or_insert(key_doc(2, 0, 0, CacheStage::Raw), Arc::new(PixelTile::new()));
+        cache.get_or_insert(
+            key_doc(2, 0, 0, CacheStage::Raw),
+            Arc::new(PixelTile::new()),
+        );
         let mut viewport = HashSet::new();
         viewport.insert(coord);
         let open = open_set(&[1, 2]);
@@ -1347,7 +1353,9 @@ mod tests {
             "T5: inactive Dithered must drop under pressure"
         );
         assert!(
-            cache.entries.contains_key(&key_doc(1, 0, 0, CacheStage::Raw)),
+            cache
+                .entries
+                .contains_key(&key_doc(1, 0, 0, CacheStage::Raw)),
             "open Raw stays pinned"
         );
     }
@@ -1364,13 +1372,19 @@ mod tests {
             key_doc(1, 0, 0, CacheStage::Processed),
             Arc::new(PixelTile::new()),
         );
-        cache.get_or_insert(key_doc(1, 0, 0, CacheStage::Raw), Arc::new(PixelTile::new()));
+        cache.get_or_insert(
+            key_doc(1, 0, 0, CacheStage::Raw),
+            Arc::new(PixelTile::new()),
+        );
         // Doc 3 (protected recent inactive): Composite should survive the whole-tab pass.
         cache.get_or_insert(
             key_doc(3, 0, 0, CacheStage::Composite),
             Arc::new(PixelTile::new()),
         );
-        cache.get_or_insert(key_doc(2, 0, 0, CacheStage::Raw), Arc::new(PixelTile::new()));
+        cache.get_or_insert(
+            key_doc(2, 0, 0, CacheStage::Raw),
+            Arc::new(PixelTile::new()),
+        );
         let mut viewport = HashSet::new();
         viewport.insert(TileCoord {
             level: 0,
@@ -1400,7 +1414,9 @@ mod tests {
             "T6: unprotected inactive Processed wiped"
         );
         assert!(
-            cache.entries.contains_key(&key_doc(1, 0, 0, CacheStage::Raw)),
+            cache
+                .entries
+                .contains_key(&key_doc(1, 0, 0, CacheStage::Raw)),
             "Raw of wiped tab stays"
         );
         // Budget was only TILE_BYTES; after wiping doc1 derived we may still be
@@ -1412,7 +1428,10 @@ mod tests {
     #[test]
     fn pinned_bytes_counts_open_raw_and_all_dithered() {
         let cache = TileCache::new(TILE_BYTES * 10);
-        cache.get_or_insert(key_doc(1, 0, 0, CacheStage::Raw), Arc::new(PixelTile::new()));
+        cache.get_or_insert(
+            key_doc(1, 0, 0, CacheStage::Raw),
+            Arc::new(PixelTile::new()),
+        );
         cache.get_or_insert(
             key_doc(1, 0, 0, CacheStage::Dithered),
             Arc::new(PixelTile::new()),
@@ -1421,7 +1440,10 @@ mod tests {
             key_doc(2, 0, 0, CacheStage::Composite),
             Arc::new(PixelTile::new()),
         );
-        cache.get_or_insert(key_doc(3, 0, 0, CacheStage::Raw), Arc::new(PixelTile::new()));
+        cache.get_or_insert(
+            key_doc(3, 0, 0, CacheStage::Raw),
+            Arc::new(PixelTile::new()),
+        );
         let open = open_set(&[1, 2]);
         let protect = open_set(&[1]);
         // Raw doc1 + Dithered doc1 (protected); Raw doc3 excluded; Composite ignored;

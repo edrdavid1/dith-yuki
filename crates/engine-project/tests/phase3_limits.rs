@@ -188,7 +188,10 @@ fn ext_total_under_and_over() {
     .expect_err("ext over per-entry fallback");
     let msg = err.to_string();
     assert!(
-        msg.contains("ext") || msg.contains("SecureZip") || msg.contains("EntryTooLarge") || msg.contains("too large"),
+        msg.contains("ext")
+            || msg.contains("SecureZip")
+            || msg.contains("EntryTooLarge")
+            || msg.contains("too large"),
         "{msg}"
     );
     assert_eq!(MAX_EXT_TOTAL_BYTES, 64 * 1024 * 1024);
@@ -259,5 +262,8 @@ fn document_side_under_gate_passes_over_refuses() {
         .expect("8192 under gate");
     let err = open_project_from_bytes_with_limits(&over, &staging, DocumentId::new(2), gate)
         .expect_err("8193 over gate");
-    assert!(matches!(err, ProjectError::DocumentTooLarge { .. }), "{err:?}");
+    assert!(
+        matches!(err, ProjectError::DocumentTooLarge { .. }),
+        "{err:?}"
+    );
 }
