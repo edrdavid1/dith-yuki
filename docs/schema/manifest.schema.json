@@ -57,7 +57,10 @@
       }
     },
     "app_version": { "type": "string" },
-    "app_version_min": { "type": "string" },
+    "app_version_min": {
+      "type": "string",
+      "description": "Legacy .dyuki field; ignored by open gates. New writers omit it."
+    },
     "created_at": { "type": "string" },
     "modified_at": { "type": "string" },
     "width": { "type": "integer", "minimum": 1 },

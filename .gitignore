@@ -39,12 +39,30 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# cargo-fuzz: local only — never commit mutated corpus / build trees
+# cargo-fuzz: build trees local; commit hand-picked *seed* corpora only.
 /fuzz/target/
 /fuzz/artifacts/
 /fuzz/coverage/
 /fuzz/corpus/**
-# Spec seed corpus for wrap-padding (gamedev.md §7.4) — commit hand-picked seeds.
+# Phase 6 seed allowlist (format / ICC / palette / journal / ED).
+!/fuzz/corpus/fuzz_open_dyproj/
+!/fuzz/corpus/fuzz_open_dyproj/**
+!/fuzz/corpus/fuzz_open_dyuki/
+!/fuzz/corpus/fuzz_open_dyuki/**
+!/fuzz/corpus/fuzz_manifest/
+!/fuzz/corpus/fuzz_manifest/**
+!/fuzz/corpus/fuzz_png_limits/
+!/fuzz/corpus/fuzz_png_limits/**
+!/fuzz/corpus/fuzz_migrate/
+!/fuzz/corpus/fuzz_migrate/**
+!/fuzz/corpus/fuzz_soft_proof_icc/
+!/fuzz/corpus/fuzz_soft_proof_icc/**
+!/fuzz/corpus/fuzz_palette_hex/
+!/fuzz/corpus/fuzz_palette_hex/**
+!/fuzz/corpus/fuzz_palette_pal/
+!/fuzz/corpus/fuzz_palette_pal/**
+!/fuzz/corpus/fuzz_journal_state/
+!/fuzz/corpus/fuzz_journal_state/**
 !/fuzz/corpus/fuzz_ed_wrap_padding/
 !/fuzz/corpus/fuzz_ed_wrap_padding/**
 /fuzz/Cargo.lock

@@ -8,7 +8,6 @@ use engine_project::serialize::features::{
     collect_used_format_features, feature_by_id, FormatVersion, SUPPORTED_FORMAT,
 };
 use engine_project::serialize::manifest::{check_open_gate, normalize_manifest_value};
-use engine_project::serialize::ProjectError;
 use engine_project::types::DocumentId;
 use engine_project::Document;
 use engine_tiles::TileCache;
@@ -138,8 +137,7 @@ fn older_app_rejects_gamedev_context_with_clear_error() {
     let n = normalize_manifest_value(ok).unwrap();
     assert!(check_open_gate(&n).is_ok());
 
-    // Pre-1.3 reader path: min_reader above supported → NeedsNewerApp with hint
-    // (simulates opening a 1.3 file in a 1.2-only build by asking for 1.4 here).
+    // Same major, min_reader above supported → Phase 2 read-only (not refuse).
     let too_new = json!({
         "format_version": 1,
         "kind": "dyproj",
@@ -151,22 +149,18 @@ fn older_app_rejects_gamedev_context_with_clear_error() {
         "features_required": ["gamedev-context"]
     });
     let n = normalize_manifest_value(too_new).unwrap();
-    let err = check_open_gate(&n).unwrap_err();
-    match &err {
-        ProjectError::NeedsNewerApp {
-            required_format,
-            hint,
-        } => {
-            assert!(required_format.contains("1.4"), "{required_format}");
-            assert!(
-                hint.contains("needs format reader") || hint.contains("update"),
-                "hint must be actionable, got: {hint}"
-            );
-        }
-        other => panic!("expected NeedsNewerApp, got {other:?}"),
-    }
+    let gate = check_open_gate(&n).unwrap();
+    assert!(
+        matches!(
+            gate.read_only,
+            Some(engine_project::serialize::ReadOnlyReason::NewerMinor { .. })
+                | Some(engine_project::serialize::ReadOnlyReason::UnknownRequiredFeatures(_))
+        ),
+        "{:?}",
+        gate.read_only
+    );
 
-    // Unknown required feature (older build without registry row) → clear list.
+    // Unknown required feature → read-only with clear feature ids.
     let unknown = json!({
         "format_version": 1,
         "kind": "dyproj",
@@ -178,17 +172,18 @@ fn older_app_rejects_gamedev_context_with_clear_error() {
         "features_required": ["gamedev-context-typo"]
     });
     let n = normalize_manifest_value(unknown).unwrap();
-    let err = check_open_gate(&n).unwrap_err();
-    match err {
-        ProjectError::UnsupportedFeatures(ids) => {
+    let gate = check_open_gate(&n).unwrap();
+    match gate.read_only {
+        Some(engine_project::serialize::ReadOnlyReason::UnknownRequiredFeatures(ids)) => {
             assert_eq!(ids, vec!["gamedev-context-typo"]);
-            let msg = ProjectError::UnsupportedFeatures(ids.clone()).to_string();
+            let msg = engine_project::serialize::ReadOnlyReason::UnknownRequiredFeatures(ids)
+                .user_message();
             assert!(
-                msg.contains("unsupported required features"),
-                "Display must not silently drop feature ids: {msg}"
+                msg.contains("gamedev-context-typo"),
+                "message must include feature ids: {msg}"
             );
         }
-        other => panic!("expected UnsupportedFeatures, got {other:?}"),
+        other => panic!("expected UnknownRequiredFeatures, got {other:?}"),
     }
 }
 

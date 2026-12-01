@@ -8,14 +8,16 @@ use crate::serialize::assets::{
     materialize_threshold_map, parse_cube_basename, parse_threshold_basename,
     threshold_map_basename, threshold_map_zip_entry, threshold_maps_cache_dir,
 };
-use crate::serialize::document_dto::DocumentFile;
+use crate::serialize::document_dto::{DocumentFile, LayerNodeFile};
 use crate::serialize::id_remap::remap_document_file;
-use crate::serialize::limits::ArchiveLimits;
+use crate::serialize::limits::{
+    ArchiveLimits, MAX_EXT_TOTAL_BYTES, MAX_FILTERS_PER_LAYER, MAX_LAYERS,
+};
 use crate::serialize::manifest::{
     check_open_gate, normalize_manifest_value, verify_manifest_files,
 };
 use crate::serialize::migrate::{migrate_dyproj, ArchiveKind, ProjectError};
-use crate::serialize::pixels::decode_png_to_f32;
+use crate::serialize::pixels::{count_raster_layers, decode_png_to_f32, soft_size_warning};
 use crate::serialize::sanitize::sanitize_display_string_or;
 use crate::serialize::secure_json::{parse_value, MAX_JSON_DEPTH};
 use crate::serialize::secure_zip::{ExpectedKind, SecureZipArchive};
@@ -41,6 +43,12 @@ pub struct OpenProjectResult {
     pub document: Document,
     /// File-local layer id → remapped runtime LayerId (for debugging).
     pub layer_remap: HashMap<LayerId, LayerId>,
+    /// True when the format migrate ladder ran at least one step (Phase 2).
+    pub migrated: bool,
+    /// When set, viewing is allowed but Save / Save As must be refused.
+    pub read_only: Option<crate::serialize::manifest::ReadOnlyReason>,
+    /// Soft estimate: uncompressed raster payload ≥ soft warn threshold.
+    pub size_warning: bool,
 }
 
 /// Collect CustomPng user/synthetic paths from a live document and return
@@ -347,7 +355,7 @@ fn peek_dimensions_from_reader(
             found: manifest.kind.as_str().to_string(),
         });
     }
-    check_open_gate(&manifest)?;
+    let _gate = check_open_gate(&manifest)?;
 
     if let (Some(w), Some(h)) = (manifest.document.width, manifest.document.height) {
         return Ok((w, h));
@@ -457,19 +465,63 @@ pub fn open_project_from_bytes_with_limits(
             found: manifest.kind.as_str().to_string(),
         });
     }
-    check_open_gate(&manifest)?;
+    let gate = check_open_gate(&manifest)?;
 
     // When `manifest.files` is present, read+verify each listed entry once and reuse.
+    // `composite.png` / `thumbnail.png` are preview caches (Phase 5): hash/size
+    // failures must not refuse the load — next Save regenerates them.
     let mut verified: HashMap<String, Vec<u8>> = HashMap::new();
     if !manifest.files.is_empty() {
-        verify_manifest_files(&manifest.files, &mut |path| {
+        let mut strict: crate::serialize::manifest::ManifestFiles = Default::default();
+        let mut preview_paths: Vec<String> = Vec::new();
+        for (path, meta) in &manifest.files {
+            if is_preview_cache_entry(path) {
+                preview_paths.push(path.clone());
+            } else {
+                strict.insert(path.clone(), meta.clone());
+            }
+        }
+        verify_manifest_files(&strict, &mut |path| {
             let bytes = reader
                 .read_entry(path)
                 .map_err(|e| ProjectError::Corrupt(format!("{path}: {e}")))?;
             verified.insert(path.to_string(), bytes.clone());
             Ok(bytes)
         })?;
+        for path in preview_paths {
+            match reader.read_entry(&path) {
+                Ok(bytes) => {
+                    // Best-effort: keep bytes for any later consumer; ignore
+                    // integrity mismatch (cache will be rewritten on save).
+                    let _ = manifest.files.get(&path);
+                    verified.insert(path, bytes);
+                }
+                Err(e) => {
+                    log::warn!("preview cache {path} unreadable on open (ignored): {e}");
+                }
+            }
+        }
     }
+
+    let doc_bytes = if let Some(b) = verified.get("document.json") {
+        b.clone()
+    } else {
+        reader
+            .read_entry("document.json")
+            .map_err(|e| ProjectError::MissingEntry(format!("document.json: {e}")))?
+    };
+    let doc_value = parse_value(&doc_bytes, MAX_JSON_DEPTH)?;
+    let (doc_value, migrated) = migrate_dyproj(manifest.format_version, doc_value)?;
+    let mut file: DocumentFile = serde_json::from_value(doc_value)
+        .map_err(|e| ProjectError::InvalidArchive(e.to_string()))?;
+    file.finalize_gamedev_migration();
+    sanitize_document_file_strings(&mut file);
+
+    // Defense in depth: document.json dims must also pass (mismatch with peek → refuse).
+    validate_document_size(file.width, file.height, limits)?;
+    validate_document_structure_limits(&file)?;
+    // Drop preview caches whose IHDR disagrees with the document (Phase 5).
+    discard_mismatched_preview_caches(&mut verified, file.width, file.height);
 
     let read_cached =
         |reader: &mut SecureZipArchive, path: &str| -> Result<Vec<u8>, ProjectError> {
@@ -480,17 +532,6 @@ pub fn open_project_from_bytes_with_limits(
                 .read_entry(path)
                 .map_err(|e| ProjectError::MissingEntry(format!("{path}: {e}")))
         };
-
-    let doc_bytes = read_cached(&mut reader, "document.json")?;
-    let doc_value = parse_value(&doc_bytes, MAX_JSON_DEPTH)?;
-    let doc_value = migrate_dyproj(manifest.format_version, doc_value)?;
-    let mut file: DocumentFile = serde_json::from_value(doc_value)
-        .map_err(|e| ProjectError::InvalidArchive(e.to_string()))?;
-    file.finalize_gamedev_migration();
-    sanitize_document_file_strings(&mut file);
-
-    // Defense in depth: document.json dims must also pass (mismatch with peek → refuse).
-    validate_document_size(file.width, file.height, limits)?;
 
     // Materialize threshold maps into the shared content-addressed asset cache.
     let mut basename_to_synth: HashMap<String, PathBuf> = HashMap::new();
@@ -571,17 +612,122 @@ pub fn open_project_from_bytes_with_limits(
 
     remapped.document.ext_blobs = {
         let mut blobs = Vec::new();
+        let mut total: u64 = 0;
         for name in reader.ext_entry_names() {
             let bytes = read_cached(&mut reader, &name)?;
+            total = total.saturating_add(bytes.len() as u64);
+            if total > MAX_EXT_TOTAL_BYTES {
+                return Err(ProjectError::ExtTooLarge {
+                    found: total,
+                    max: MAX_EXT_TOTAL_BYTES,
+                });
+            }
             blobs.push((name, bytes));
         }
         blobs
     };
 
+    let size_warning = soft_size_warning(
+        remapped.document.width,
+        remapped.document.height,
+        count_raster_layers(&remapped.document.root),
+    );
+
     Ok(OpenProjectResult {
         document: remapped.document,
         layer_remap: remapped.tables.layers,
+        migrated,
+        read_only: gate.read_only,
+        size_warning,
     })
+}
+
+fn is_preview_cache_entry(path: &str) -> bool {
+    path == "composite.png" || path == "thumbnail.png"
+}
+
+/// Remove `composite.png` / `thumbnail.png` from the verified cache when IHDR
+/// dimensions disagree with `document.json` (treat as stale preview).
+fn discard_mismatched_preview_caches(
+    verified: &mut HashMap<String, Vec<u8>>,
+    doc_width: u32,
+    doc_height: u32,
+) {
+    for key in ["composite.png", "thumbnail.png"] {
+        let Some(bytes) = verified.get(key) else {
+            continue;
+        };
+        let Some((w, h)) = parse_png_ihdr_dimensions(bytes) else {
+            verified.remove(key);
+            log::warn!("preview cache {key}: unreadable IHDR — ignored");
+            continue;
+        };
+        // Thumbnail is a downscale; only composite must match document size.
+        // Thumbnail: reject only if sides exceed ABS_MAX / are zero (corrupt).
+        if key == "composite.png" && (w != doc_width || h != doc_height) {
+            verified.remove(key);
+            log::warn!(
+                "preview cache composite.png {w}×{h} ≠ document {doc_width}×{doc_height} — ignored"
+            );
+            continue;
+        }
+        if key == "thumbnail.png" {
+            use crate::serialize::limits::ABS_MAX_DOCUMENT_DIMENSION;
+            if w == 0
+                || h == 0
+                || w > ABS_MAX_DOCUMENT_DIMENSION
+                || h > ABS_MAX_DOCUMENT_DIMENSION
+            {
+                verified.remove(key);
+                log::warn!("preview cache thumbnail.png {w}×{h} outside limits — ignored");
+            }
+        }
+    }
+}
+
+/// Count non-group layer nodes (leaves, unknown, drill canaries).
+fn count_layer_nodes(nodes: &[LayerNodeFile]) -> usize {
+    let mut n = 0;
+    for node in nodes {
+        match node {
+            LayerNodeFile::Leaf(_) | LayerNodeFile::Unknown(_) => n += 1,
+            #[cfg(feature = "version-drill")]
+            LayerNodeFile::CanaryDrill { .. } => n += 1,
+            LayerNodeFile::Group(g) => n += count_layer_nodes(&g.children),
+        }
+    }
+    n
+}
+
+fn validate_document_structure_limits(file: &DocumentFile) -> Result<(), ProjectError> {
+    let layers = count_layer_nodes(&file.root);
+    if layers > MAX_LAYERS {
+        return Err(ProjectError::TooManyLayers {
+            found: layers,
+            max: MAX_LAYERS,
+        });
+    }
+    fn walk_filters(nodes: &[LayerNodeFile]) -> Result<(), ProjectError> {
+        for node in nodes {
+            match node {
+                LayerNodeFile::Leaf(layer) => {
+                    let n = layer.filters.len();
+                    if n > MAX_FILTERS_PER_LAYER {
+                        return Err(ProjectError::TooManyFilters {
+                            found: n,
+                            max: MAX_FILTERS_PER_LAYER,
+                        });
+                    }
+                }
+                LayerNodeFile::Group(g) => walk_filters(&g.children)?,
+                LayerNodeFile::Unknown(_) => {}
+                #[cfg(feature = "version-drill")]
+                LayerNodeFile::CanaryDrill { .. } => {}
+            }
+        }
+        Ok(())
+    }
+    walk_filters(&file.root)
 }
 
 /// Open from filesystem path.

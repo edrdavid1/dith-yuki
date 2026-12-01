@@ -13,7 +13,9 @@ pub const SUPPORTED_DYPROJ_VERSION: u32 = 1;
 pub const SUPPORTED_DYUKI_VERSION: u32 = 1;
 
 /// Soft warn threshold for estimated uncompressed raster payload (bytes).
-pub const SOFT_SIZE_WARN_BYTES: u64 = 256 * 1024 * 1024;
+///
+/// Re-export of [`crate::serialize::limits::SOFT_SIZE_WARN_BYTES`] (single source).
+pub use crate::serialize::limits::SOFT_SIZE_WARN_BYTES;
 
 /// Archive kind discriminant in `manifest.json`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -94,11 +96,6 @@ pub enum ProjectError {
     #[error("CubeLut path was not rewritten to a materialized asset: {0}")]
     UnresolvedCubeLut(String),
 
-    #[error(
-        "this pattern requires app version {required} or newer (running {running}); update the app"
-    )]
-    AppVersionTooOld { required: String, running: String },
-
     #[error("cannot apply pattern to a group, select a layer")]
     TargetIsGroup,
 
@@ -145,6 +142,18 @@ pub enum ProjectError {
         max_side: u32,
         max_pixels: u64,
     },
+
+    /// Too many layer nodes in `document.json` (SPEC array cap).
+    #[error("document has {found} layers; maximum is {max}")]
+    TooManyLayers { found: usize, max: usize },
+
+    /// A layer exceeds the per-layer filter instance cap.
+    #[error("layer has {found} filters; maximum is {max}")]
+    TooManyFilters { found: usize, max: usize },
+
+    /// Sum of `ext/` payloads exceeds [`crate::serialize::limits::MAX_EXT_TOTAL_BYTES`].
+    #[error("ext/ payloads total {found} bytes; maximum is {max}")]
+    ExtTooLarge { found: u64, max: u64 },
 }
 
 impl From<crate::serialize::secure_zip::SecureZipError> for ProjectError {
@@ -183,26 +192,64 @@ pub fn check_format_version(kind: ArchiveKind, found: u32) -> Result<(), Project
 
 /// Migrate a `.dyproj` document payload up to [`SUPPORTED_DYPROJ_VERSION`].
 ///
-/// MVP: only v1 exists (identity). `document_json` is returned unchanged when
-/// `format_version == 1`.
+/// Returns `(document, migrated)`. `migrated` is true when at least one ladder
+/// step ran (Phase 2 warning / save dialog). MVP: only v1 exists → identity,
+/// `migrated = false`.
 pub fn migrate_dyproj(
     format_version: u32,
     document_json: serde_json::Value,
-) -> Result<serde_json::Value, ProjectError> {
+) -> Result<(serde_json::Value, bool), ProjectError> {
     check_format_version(ArchiveKind::Dyproj, format_version)?;
-    // v1 → identity. Future: ordered migrate_vN_to_vN+1 chain for dyproj only.
-    Ok(document_json)
+    // Ladder: while v < SUPPORTED, apply vN→vN+1. No steps yet (SUPPORTED == 1).
+    let mut v = format_version;
+    let mut doc = document_json;
+    let mut migrated = false;
+    while v < SUPPORTED_DYPROJ_VERSION {
+        let next = match v {
+            // 1 => Some(v1_to_v2(doc)?),
+            _ => None,
+        };
+        let Some(stepped) = next else {
+            return Err(ProjectError::UnsupportedVersion {
+                kind: "dyproj".into(),
+                found: v,
+                supported: SUPPORTED_DYPROJ_VERSION,
+            });
+        };
+        doc = stepped;
+        migrated = true;
+        v += 1;
+    }
+    Ok((doc, migrated))
 }
 
 /// Migrate a `.dyuki` pattern payload up to [`SUPPORTED_DYUKI_VERSION`].
 ///
-/// MVP: only v1 exists (identity). Independent of the dyproj version ladder.
+/// Returns `(payload, migrated)`. Independent of the dyproj version ladder.
 pub fn migrate_dyuki(
     format_version: u32,
     pattern_json: serde_json::Value,
-) -> Result<serde_json::Value, ProjectError> {
+) -> Result<(serde_json::Value, bool), ProjectError> {
     check_format_version(ArchiveKind::Dyuki, format_version)?;
-    Ok(pattern_json)
+    let mut v = format_version;
+    let mut doc = pattern_json;
+    let mut migrated = false;
+    while v < SUPPORTED_DYUKI_VERSION {
+        let next: Option<serde_json::Value> = match v {
+            _ => None,
+        };
+        let Some(stepped) = next else {
+            return Err(ProjectError::UnsupportedVersion {
+                kind: "dyuki".into(),
+                found: v,
+                supported: SUPPORTED_DYUKI_VERSION,
+            });
+        };
+        doc = stepped;
+        migrated = true;
+        v += 1;
+    }
+    Ok((doc, migrated))
 }
 
 #[cfg(test)]
@@ -213,15 +260,17 @@ mod tests {
     #[test]
     fn dyproj_v1_identity() {
         let doc = json!({"root": {}});
-        let out = migrate_dyproj(1, doc.clone()).unwrap();
+        let (out, migrated) = migrate_dyproj(1, doc.clone()).unwrap();
         assert_eq!(out, doc);
+        assert!(!migrated);
     }
 
     #[test]
     fn dyuki_v1_identity() {
         let pat = json!({"filters": []});
-        let out = migrate_dyuki(1, pat.clone()).unwrap();
+        let (out, migrated) = migrate_dyuki(1, pat.clone()).unwrap();
         assert_eq!(out, pat);
+        assert!(!migrated);
     }
 
     #[test]

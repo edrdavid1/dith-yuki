@@ -2,14 +2,11 @@
 //!
 //! Device-adaptive ceilings live in the app (`memory_budget`); this module owns
 //! the shared gate type, checked arithmetic, and typed refuse errors.
+//! Dimension constants come from [`crate::serialize::limits`] (single source).
 
 use crate::serialize::migrate::ProjectError;
 
-/// Absolute product ceiling (matches app `ABS_MAX_DOCUMENT_DIMENSION`).
-pub const ABS_MAX_DOCUMENT_DIMENSION: u32 = 32768;
-
-/// Interactive floor (matches app `MIN_DOCUMENT_DIMENSION`).
-pub const MIN_DOCUMENT_DIMENSION: u32 = 8192;
+pub use crate::serialize::limits::{ABS_MAX_DOCUMENT_DIMENSION, MIN_DOCUMENT_DIMENSION};
 
 /// Hard gate applied before decoding pixel payloads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

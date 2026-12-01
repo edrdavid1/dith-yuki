@@ -20,11 +20,17 @@ use crate::preview_encode::{
     delta_e2000_srgb8, linear_to_srgb_f32, srgb_f32_to_linear, SrgbEncodeLut,
 };
 
-/// Legacy id formerly used for a bundled PSO Coated v3 / FOGRA51 profile.
-/// No longer shipped; kept so old `.dyproj` values can be detected as missing.
+/// Stable id for a bundled PSO Coated v3 / FOGRA51 profile (when shipped).
+/// Not embedded in `.dyproj`; bytes live in app data / resources only.
 pub const BUILTIN_FOGRA51_ID: &str = "builtin:fogra51";
-/// Legacy id formerly used for PSO Uncoated v3 / FOGRA52 (never distinct in-tree).
+/// Stable id for PSO Uncoated v3 / FOGRA52 (reserved; not shipped this release).
 pub const BUILTIN_FOGRA52_ID: &str = "builtin:fogra52";
+
+/// Revision of in-app built-in ICC bytes. Bump when FOGRA (or other builtin)
+/// profile *data* changes so catalogs can invalidate caches. Not written into
+/// `document.json` — imported profiles stay content-addressed (`import:{sha256}`)
+/// and need no version field.
+pub const BUILTIN_PROFILE_REVISION: u32 = 1;
 
 /// Preferred 3D LUT grid. If the ΔE budget fails, build tries [`FALLBACK_PROOF_LUT_SIZE`].
 pub const DEFAULT_PROOF_LUT_SIZE: usize = 33;
@@ -156,6 +162,42 @@ impl SoftProofConfig {
             out
         }
     }
+
+    /// Short id fragment for missing-profile UX (`import:` → 8 hex chars).
+    pub fn short_profile_ref(profile_id: &str) -> String {
+        if let Some(rest) = profile_id.strip_prefix("import:") {
+            let take = rest.chars().take(8).collect::<String>();
+            if take.is_empty() {
+                "import".into()
+            } else {
+                take
+            }
+        } else if let Some(rest) = profile_id.strip_prefix("builtin:") {
+            rest.to_string()
+        } else if profile_id.len() > 12 {
+            profile_id.chars().take(12).collect()
+        } else {
+            profile_id.to_string()
+        }
+    }
+
+    /// User-facing copy when the referenced ICC is not available locally.
+    pub fn missing_profile_message(&self) -> String {
+        let name = self
+            .profile_display_name
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or("CMYK profile");
+        let short = Self::short_profile_ref(&self.profile_id);
+        format!(
+            "Soft proof is off — «{name}» ({short}) is not on this device. Import the ICC to re-enable."
+        )
+    }
+}
+
+/// True for reserved built-in profile id strings (FOGRA51 / FOGRA52).
+pub fn is_builtin_profile_id(id: &str) -> bool {
+    id == BUILTIN_FOGRA51_ID || id == BUILTIN_FOGRA52_ID
 }
 
 /// Rendering intents exposed in the Soft proof UI.
@@ -1058,5 +1100,34 @@ mod tests {
             xform.uses_lut()
         );
         assert!(out.iter().any(|&v| v > 0));
+    }
+
+    #[test]
+    fn builtin_ids_stable_and_revision_positive() {
+        assert_eq!(BUILTIN_FOGRA51_ID, "builtin:fogra51");
+        assert_eq!(BUILTIN_FOGRA52_ID, "builtin:fogra52");
+        assert!(BUILTIN_PROFILE_REVISION >= 1);
+        assert!(is_builtin_profile_id(BUILTIN_FOGRA51_ID));
+        assert!(!is_builtin_profile_id(
+            "import:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        ));
+    }
+
+    #[test]
+    fn missing_profile_message_includes_name_and_short_hash() {
+        let cfg = SoftProofConfig {
+            enabled: false,
+            profile_id:
+                "import:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+                    .into(),
+            intent: SoftProofIntent::Relative,
+            bpc: true,
+            profile_display_name: Some("FOGRA51 Coated".into()),
+        };
+        let msg = cfg.missing_profile_message();
+        assert!(msg.contains("FOGRA51 Coated"), "{msg}");
+        assert!(msg.contains("abcdef01"), "{msg}");
+        assert!(msg.contains("Soft proof is off"), "{msg}");
+        assert_eq!(SoftProofConfig::short_profile_ref(&cfg.profile_id), "abcdef01");
     }
 }

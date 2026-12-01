@@ -42,8 +42,9 @@ pub use print_export::{
     TiffCompression, GAMUT_DELTA_E2000_THRESHOLD, MAX_PALETTE_COLORS,
 };
 pub use soft_proof::{
-    soft_proof_config_hash, SoftProofConfig, SoftProofError, SoftProofIntent, SoftProofLut3D,
-    SoftProofTransform, BUILTIN_FOGRA51_ID, BUILTIN_FOGRA52_ID, DEFAULT_PROOF_LUT_SIZE,
+    is_builtin_profile_id, soft_proof_config_hash, SoftProofConfig, SoftProofError,
+    SoftProofIntent, SoftProofLut3D, SoftProofTransform, BUILTIN_FOGRA51_ID, BUILTIN_FOGRA52_ID,
+    BUILTIN_PROFILE_REVISION, DEFAULT_PROOF_LUT_SIZE,
     FALLBACK_PROOF_LUT_SIZE, LUT_MAX_DELTA_E2000, LUT_SIZE_CANDIDATES,
 };
 pub use test_icc::{fogra51_fixture_path, load_fogra51_fixture};

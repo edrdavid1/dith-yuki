@@ -38,9 +38,9 @@ use std::path::{Path, PathBuf};
 pub struct PatternManifest {
     pub format_version: u32,
     pub kind: ArchiveKind,
-    /// Legacy field — still written for older readers; **ignored** by open gates
-    /// (SPEC §5.1 / Stage 2). Missing in new files → default empty.
-    #[serde(default)]
+    /// Legacy field — **ignored** by open gates. New writers omit it; readers
+    /// default missing to empty (Phase 1 release contract).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub app_version_min: String,
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -92,145 +92,6 @@ pub struct UnpackedPattern {
     pub filters: Vec<PatternFilterFile>,
     pub palettes: BTreeMap<String, PalettePayload>,
     pub basename_to_synth: HashMap<String, PathBuf>,
-}
-
-// ─── app_version_min policy ──────────────────────────────────────────────────
-
-/// Semver triple `major.minor.patch` (pre-release suffix ignored).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct VersionTriple(u32, u32, u32);
-
-fn parse_version(s: &str) -> Result<VersionTriple, ProjectError> {
-    let core = s.split('-').next().unwrap_or(s).trim();
-    let mut parts = core.split('.');
-    let major: u32 = parts
-        .next()
-        .unwrap_or("0")
-        .parse()
-        .map_err(|_| ProjectError::InvalidArchive(format!("invalid semver: {s}")))?;
-    let minor: u32 = parts.next().unwrap_or("0").parse().unwrap_or(0);
-    let patch: u32 = parts.next().unwrap_or("0").parse().unwrap_or(0);
-    Ok(VersionTriple(major, minor, patch))
-}
-
-fn format_version_triple(v: VersionTriple) -> String {
-    format!("{}.{}.{}", v.0, v.1, v.2)
-}
-
-/// Kind → first-shipped app version. Exhaustive so new variants fail to compile
-/// until the table is updated. Fallback for incomplete entries is `current_app`.
-fn min_version_for_kind(kind: FilterKind) -> Option<&'static str> {
-    match kind {
-        FilterKind::Curves
-        | FilterKind::Levels
-        | FilterKind::Dither
-        | FilterKind::PaletteQuantize
-        | FilterKind::Glitch
-        | FilterKind::Placeholder
-        | FilterKind::Glow
-        | FilterKind::Crt => Some("0.1.0"),
-        FilterKind::Adjust => Some("0.2.0"),
-        FilterKind::Ascii => Some("0.3.0"),
-        FilterKind::Exposure
-        | FilterKind::HighlightsShadows
-        | FilterKind::TemperatureTint
-        | FilterKind::Vibrance
-        | FilterKind::Hue
-        | FilterKind::Clarity
-        | FilterKind::Detail
-        | FilterKind::BlurNoise => Some("2.0.6"),
-        FilterKind::Invert
-        | FilterKind::Threshold
-        | FilterKind::Posterize
-        | FilterKind::CubeLut => Some("2.0.7"),
-    }
-}
-
-fn min_version_for_dither_mode(mode: &DitherModeV2) -> Option<&'static str> {
-    match mode {
-        DitherModeV2::Bayer2x2
-        | DitherModeV2::Bayer4x4
-        | DitherModeV2::Bayer8x8
-        | DitherModeV2::Bayer16x16
-        | DitherModeV2::ClusteredDotOrdered
-        | DitherModeV2::DispersedDotOrdered
-        | DitherModeV2::CustomPng { .. }
-        | DitherModeV2::FloydSteinberg
-        | DitherModeV2::Atkinson
-        | DitherModeV2::JarvisJudiceNinke
-        | DitherModeV2::Stucki
-        | DitherModeV2::Burkes
-        | DitherModeV2::Fan93
-        | DitherModeV2::Sierra
-        | DitherModeV2::SierraLite
-        | DitherModeV2::SierraTwoRow
-        | DitherModeV2::ShiauFan
-        | DitherModeV2::StevensonArce
-        | DitherModeV2::Ostromoukhov
-        | DitherModeV2::ZhouFang
-        | DitherModeV2::Riemersma
-        | DitherModeV2::VoidAndCluster
-        | DitherModeV2::CrosshatchDither
-        | DitherModeV2::LineScreen
-        | DitherModeV2::VoronoiStipple
-        | DitherModeV2::RandomDotStipple
-        | DitherModeV2::CmykHalftone
-        | DitherModeV2::HalftoneScreenAngled
-        | DitherModeV2::Wave
-        | DitherModeV2::BlockedFs
-        | DitherModeV2::BlueNoise
-        | DitherModeV2::DotDiffusion
-        | DitherModeV2::ModulatedDiffuseY
-        | DitherModeV2::ModulatedDiffuseX
-        | DitherModeV2::GlitchDither
-        | DitherModeV2::ContrastAwareY
-        | DitherModeV2::ContrastAwareX
-        | DitherModeV2::SmoothDiffuse
-        | DitherModeV2::WaveModulationY
-        | DitherModeV2::WaveModulationX => Some("0.1.0"),
-    }
-}
-
-fn version_for_filter(filter: &FilterInstance, current_app: &str) -> VersionTriple {
-    let mut best = parse_version("0.0.0").unwrap_or(VersionTriple(0, 0, 0));
-    let kind_v = min_version_for_kind(filter.kind).unwrap_or(current_app);
-    if let Ok(t) = parse_version(kind_v) {
-        best = best.max(t);
-    }
-    if let FilterParams::DitherV2(p) = &filter.params {
-        let mode_v = min_version_for_dither_mode(&p.mode).unwrap_or(current_app);
-        if let Ok(t) = parse_version(mode_v) {
-            best = best.max(t);
-        }
-    }
-    best
-}
-
-/// Highest `app_version_min` required by the included filter kinds/modes.
-///
-/// If the per-kind table has no entry, uses `current_app` (safe/strict).
-pub fn min_app_version_for_filters(filters: &[FilterInstance], current_app: &str) -> String {
-    if filters.is_empty() {
-        return current_app.to_string();
-    }
-    let mut best = VersionTriple(0, 0, 0);
-    for f in filters {
-        best = best.max(version_for_filter(f, current_app));
-    }
-    format_version_triple(best)
-}
-
-/// Fail if the running app is older than `app_version_min`.
-pub fn check_app_version_min(required: &str, running: &str) -> Result<(), ProjectError> {
-    let req = parse_version(required)?;
-    let run = parse_version(running)?;
-    if run < req {
-        return Err(ProjectError::AppVersionTooOld {
-            required: required.to_string(),
-            running: running.to_string(),
-        });
-    }
-    Ok(())
 }
 
 // ─── palette / CustomPng collection ──────────────────────────────────────────
@@ -642,8 +503,6 @@ pub fn pack_pattern_to_bytes(
     } else {
         meta.name.as_str()
     };
-    // Legacy alias for old readers only — not used by open gates.
-    let app_version_min_legacy = min_app_version_for_filters(filters, running_app_version);
     let filters_json =
         serde_json::to_vec_pretty(&file_filters).map_err(|e| ProjectError::Codec(e.to_string()))?;
     let palettes_json = serde_json::to_vec_pretty(&palettes_file)
@@ -670,7 +529,7 @@ pub fn pack_pattern_to_bytes(
         meta.description.as_deref(),
         meta.author.as_deref(),
         &chrono_like_now(),
-        &app_version_min_legacy,
+        running_app_version,
         &files,
     )?;
     payload.push(("manifest.json".into(), manifest_json));
@@ -704,7 +563,23 @@ pub fn unpack_pattern_from_bytes(
             found: normalized.kind.as_str().to_string(),
         });
     }
-    check_open_gate(&normalized)?;
+    // Patterns cannot be opened "read-only" — unknown required features refuse import.
+    let gate = check_open_gate(&normalized)?;
+    if let Some(reason) = gate.read_only {
+        return Err(match reason {
+            crate::serialize::manifest::ReadOnlyReason::UnknownRequiredFeatures(ids) => {
+                ProjectError::UnsupportedFeatures(ids)
+            }
+            crate::serialize::manifest::ReadOnlyReason::NewerMinor { required, supported } => {
+                ProjectError::NeedsNewerApp {
+                    required_format: required.to_string(),
+                    hint: format!(
+                        "This pattern needs format reader {required}+; this app supports up to {supported}."
+                    ),
+                }
+            }
+        });
+    }
 
     let mut verified: HashMap<String, Vec<u8>> = HashMap::new();
     if !normalized.files.is_empty() {
@@ -765,7 +640,7 @@ pub fn unpack_pattern_from_bytes(
         "filters": filters_value,
         "palettes": palettes_value,
     });
-    let combined = migrate_dyuki(manifest.format_version, combined)?;
+    let (combined, _migrated) = migrate_dyuki(manifest.format_version, combined)?;
     let filters_value = combined
         .get("filters")
         .cloned()
@@ -1482,11 +1357,32 @@ mod tests {
     }
 
     #[test]
-    fn check_app_version_min_unit() {
-        assert!(check_app_version_min("0.1.0", "0.1.0").is_ok());
-        assert!(check_app_version_min("0.1.0", "0.2.0").is_ok());
-        let err = check_app_version_min("0.2.0", "0.1.0").unwrap_err();
-        assert!(matches!(err, ProjectError::AppVersionTooOld { .. }));
+    fn dyuki_writer_omits_app_version_min() {
+        let filter = atkinson_filter();
+        let zip = pack_pattern_to_bytes(
+            &[filter],
+            &[],
+            &PatternExportMeta {
+                name: "NoMin".into(),
+                ..Default::default()
+            },
+            "2.0.6",
+            |_| unreachable!(),
+        )
+        .unwrap();
+        let mut reader = ZipArchiveReader::open(&zip).unwrap();
+        let man: serde_json::Value =
+            serde_json::from_slice(&reader.read_entry("manifest.json").unwrap()).unwrap();
+        assert!(
+            man.get("app_version_min").is_none(),
+            "Phase 1 writers must omit app_version_min"
+        );
+        assert_eq!(
+            man.get("generator")
+                .and_then(|g| g.get("version"))
+                .and_then(|v| v.as_str()),
+            Some("2.0.6")
+        );
     }
 
     #[test]

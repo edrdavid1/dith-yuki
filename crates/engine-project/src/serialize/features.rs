@@ -230,7 +230,8 @@ pub fn format_versions_for_used_features(
 /// Scan a live document for format features that must be declared on Save.
 ///
 /// Writers emit the **minimum** version needed (§2.6). Soft-proof is declared
-/// only when settings differ from the default (disabled FOGRA51 Relative+BPC).
+/// only when settings differ from the default (disabled, empty `profile_id`,
+/// Relative+BPC).
 pub fn collect_used_format_features(doc: &Document) -> (Vec<String>, Vec<String>) {
     let mut required = Vec::new();
     if doc.soft_proof.requires_format_feature() {

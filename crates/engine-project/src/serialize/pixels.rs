@@ -8,7 +8,10 @@
 //! wider container or warn — never quietly ship lossy round-trip as “lossless”.
 
 use crate::layer::{Layer, LayerNode};
-use crate::serialize::migrate::{ProjectError, SOFT_SIZE_WARN_BYTES};
+use crate::serialize::limits::{
+    note_png_body_decode, ABS_MAX_DOCUMENT_DIMENSION, MAX_DOCUMENT_PNG_PIXELS, SOFT_SIZE_WARN_BYTES,
+};
+use crate::serialize::migrate::ProjectError;
 use crate::types::{LayerId, LayerKind, TileBounds};
 use engine_tiles::{CacheStage, TileCache, TileCoord, TileKey, HALO, TILE_SIZE};
 use image::RgbaImage;
@@ -795,10 +798,9 @@ pub struct PngDecodeLimits {
 impl Default for PngDecodeLimits {
     fn default() -> Self {
         Self {
-            max_width: 65_535,
-            max_height: 65_535,
-            // 32768² — matches interactive ABS_MAX_DOCUMENT_DIMENSION.
-            max_pixels: 1_073_741_824,
+            max_width: ABS_MAX_DOCUMENT_DIMENSION,
+            max_height: ABS_MAX_DOCUMENT_DIMENSION,
+            max_pixels: MAX_DOCUMENT_PNG_PIXELS,
             // 8 GiB: decoded RGBA8 for 32K² is 4 GiB; leave headroom for decoder temps.
             max_decoder_bytes: 8 * 1024 * 1024 * 1024,
         }
@@ -867,6 +869,9 @@ pub fn decode_png_to_f32_with_limits(
     }
 
     let mut buf = vec![0u8; output_size];
+    // Body decode starts here — IHDR / dimension checks above must not reach this
+    // on oversized headers (see `png_body_decode_count` test hook).
+    note_png_body_decode();
     let frame = reader
         .next_frame(&mut buf)
         .map_err(|e| ProjectError::Corrupt(format!("PNG decode: {e}")))?;
