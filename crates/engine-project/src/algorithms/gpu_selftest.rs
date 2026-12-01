@@ -10,9 +10,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::gpu_dither_cpu::{
-    blocked_fs_cpu, blue_noise_cpu, blue_noise_ranks, dot_diffusion_cpu, palette_rgba8_blue_noise,
-    expand_block_lattice, with_pixel_size_blocks, PaletteRgb, Rgba8, CORE, DEFAULT_SPREAD,
-    PAD,
+    blocked_fs_cpu, blue_noise_cpu, blue_noise_ranks, dot_diffusion_cpu, expand_block_lattice,
+    palette_rgba8_blue_noise, with_pixel_size_blocks, PaletteRgb, Rgba8, CORE, DEFAULT_SPREAD, PAD,
 };
 
 /// Frozen until geometry pick / first external ship (Part A §3.8).
@@ -715,15 +714,8 @@ fn run_gpu_case(
     .map_err(|e| e.to_string())?;
 
     let dithered = bytes_to_rgba8(&gpu.rgba8);
-    let out = expand_block_lattice(
-        &dithered,
-        &case.pixels,
-        case.width,
-        case.height,
-        ps,
-        false,
-    )
-    .map_err(|e| e.to_string())?;
+    let out = expand_block_lattice(&dithered, &case.pixels, case.width, case.height, ps, false)
+        .map_err(|e| e.to_string())?;
     Ok(rgba8_to_bytes(&out))
 }
 

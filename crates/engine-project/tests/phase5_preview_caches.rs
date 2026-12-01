@@ -61,7 +61,10 @@ fn mismatched_composite_dims_still_opens() {
     let zip = create_dither_archive(
         MIME_DYPROJ,
         &[
-            ("manifest.json", manifest_with_files(doc_w, doc_h, &files).as_bytes()),
+            (
+                "manifest.json",
+                manifest_with_files(doc_w, doc_h, &files).as_bytes(),
+            ),
             ("document.json", document.as_bytes()),
             ("composite.png", composite.as_slice()),
         ],
@@ -75,7 +78,10 @@ fn mismatched_composite_dims_still_opens() {
         DocumentSizeGate::product_max(),
     )
     .expect("stale composite must not refuse open");
-    assert_eq!((opened.document.width, opened.document.height), (doc_w, doc_h));
+    assert_eq!(
+        (opened.document.width, opened.document.height),
+        (doc_w, doc_h)
+    );
 }
 
 #[test]

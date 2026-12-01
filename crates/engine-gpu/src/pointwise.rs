@@ -10,9 +10,7 @@ use crate::dispatch::{
     map_read_with_timeout, TileUniforms, CORE_SIZE, FLOATS_PER_TILE, MAP_TIMEOUT_DEFAULT,
     WORKGROUP_SIZE,
 };
-use crate::graph::{
-    AdjustPointwisePassParams, LevelsPassParams, PointwiseOp, PointwisePassParams,
-};
+use crate::graph::{AdjustPointwisePassParams, LevelsPassParams, PointwiseOp, PointwisePassParams};
 use crate::GpuError;
 
 #[repr(C)]

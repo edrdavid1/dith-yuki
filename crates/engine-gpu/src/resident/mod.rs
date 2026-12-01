@@ -18,9 +18,9 @@ pub use format::{
 pub use gather::ResidentGatherPipelines;
 pub use pipelines::{
     ResidentBayerPipelines, ResidentBlurNoisePipelines, ResidentCompositePipelines,
-    ResidentCrosshatchPipelines, ResidentCrtPipelines, ResidentDetailPipelines,
-    ResidentGlowPipelines, ResidentHalftonePipelines, ResidentLineScreenPipelines,
-    ResidentPaletteGuidedPipelines, ResidentPalettePipelines, ResidentCubeLutPipelines,
+    ResidentCrosshatchPipelines, ResidentCrtPipelines, ResidentCubeLutPipelines,
+    ResidentDetailPipelines, ResidentGlowPipelines, ResidentHalftonePipelines,
+    ResidentLineScreenPipelines, ResidentPaletteGuidedPipelines, ResidentPalettePipelines,
     ResidentPointwisePipelines, ResidentVoidAndClusterPipelines, ResidentWavePipelines,
 };
 pub use readback::{ReadbackRing, TILE_CORE_RGBA8_BYTES};

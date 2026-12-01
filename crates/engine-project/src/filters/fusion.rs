@@ -11,22 +11,22 @@ use engine_tiles::{PixelTile, HALO, TILE_SIZE};
 use crate::error::EngineError;
 use crate::filter::{FilterInstance, FilterParams};
 use crate::filters::adjust::{adjust_sat_m, apply_adjust_point_rgba};
+use crate::filters::cube_lut::apply_cube_lut_point_rgba;
 use crate::filters::curves::{CurveChannel, CurvesFilter};
 use crate::filters::exposure::apply_exposure_point_rgba;
-use crate::filters::cube_lut::apply_cube_lut_point_rgba;
+use crate::filters::highlights_shadows::apply_highlights_shadows_point_rgba;
+use crate::filters::hue::apply_hue_point_rgba;
 use crate::filters::invert::apply_invert_point_rgba;
+use crate::filters::levels::LevelsFilter;
+use crate::filters::neutral::filter_is_neutral_for_apply;
 use crate::filters::posterize::apply_posterize_point_rgba;
+use crate::filters::temperature_tint::apply_temperature_tint_point_rgba;
 use crate::filters::threshold::apply_threshold_point_rgba;
+use crate::filters::vibrance::apply_vibrance_point_rgba;
+use crate::types::BlendMode;
 use engine_color::{global_cube_lut_cache, CubeLut3D};
 use std::path::Path;
 use std::sync::Arc;
-use crate::filters::highlights_shadows::apply_highlights_shadows_point_rgba;
-use crate::filters::hue::apply_hue_point_rgba;
-use crate::filters::levels::LevelsFilter;
-use crate::filters::neutral::filter_is_neutral_for_apply;
-use crate::filters::temperature_tint::apply_temperature_tint_point_rgba;
-use crate::filters::vibrance::apply_vibrance_point_rgba;
-use crate::types::BlendMode;
 
 const TILE_FULL_SIZE: u32 = TILE_SIZE + 2 * HALO;
 
@@ -373,9 +373,7 @@ fn apply_op_rgba(op: &FusibleOp, r: f32, g: f32, b: f32, a: f32) -> (f32, f32, f
         FusibleOp::Vibrance { amount } => apply_vibrance_point_rgba(r, g, b, a, *amount),
         FusibleOp::Hue { degrees } => apply_hue_point_rgba(r, g, b, a, *degrees),
         FusibleOp::Invert => apply_invert_point_rgba(r, g, b, a),
-        FusibleOp::Threshold { threshold } => {
-            apply_threshold_point_rgba(r, g, b, a, *threshold)
-        }
+        FusibleOp::Threshold { threshold } => apply_threshold_point_rgba(r, g, b, a, *threshold),
         FusibleOp::Posterize { levels } => apply_posterize_point_rgba(r, g, b, a, *levels),
         FusibleOp::CubeLut { lut, amount } => {
             apply_cube_lut_point_rgba(r, g, b, a, lut.as_ref(), *amount)

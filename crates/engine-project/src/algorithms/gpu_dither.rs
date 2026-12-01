@@ -25,10 +25,9 @@ use crate::filter::{DitherModeV2, DitherParamsV2};
 use crate::filters::context::FilterContext;
 
 use super::gpu_dither_cpu::{
-    blocked_fs_cpu, blue_noise_cpu, blue_noise_ranks, dot_diffusion_cpu, levels_palette,
-    palette_rgba8_blue_noise,
-    expand_block_lattice, with_pixel_size_blocks, PaletteRgb, Rgba8, CORE, DEFAULT_SPREAD,
-    PAD,
+    blocked_fs_cpu, blue_noise_cpu, blue_noise_ranks, dot_diffusion_cpu, expand_block_lattice,
+    levels_palette, palette_rgba8_blue_noise, with_pixel_size_blocks, PaletteRgb, Rgba8, CORE,
+    DEFAULT_SPREAD, PAD,
 };
 use super::scratch::scratch_src;
 
@@ -713,15 +712,8 @@ fn try_gpu_timed(
 
     let t = Instant::now();
     let dithered = bytes_to_rgba8(&gpu.rgba8);
-    let out = expand_block_lattice(
-        &dithered,
-        input,
-        width,
-        height,
-        ps,
-        params.dither_alpha,
-    )
-    .map_err(|e| e.to_string())?;
+    let out = expand_block_lattice(&dithered, input, width, height, ps, params.dither_alpha)
+        .map_err(|e| e.to_string())?;
     let out_bytes = rgba8_to_bytes_par(&out);
     *expand_ps_ms = ms_since(t);
 

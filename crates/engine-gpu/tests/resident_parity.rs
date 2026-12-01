@@ -2214,8 +2214,7 @@ fn run_resident_pointwise(op: PointwiseOp, cpu: impl Fn(&PixelTile) -> PixelTile
         stage: CacheStage::Processed,
     };
     let graph = Arc::new(
-        compile_graph(&[GraphLayerFilter::Pointwise(PointwisePassParams { op })])
-            .expect("graph"),
+        compile_graph(&[GraphLayerFilter::Pointwise(PointwisePassParams { op })]).expect("graph"),
     );
     executor
         .submit_frame_blocking(GpuFrameJob {

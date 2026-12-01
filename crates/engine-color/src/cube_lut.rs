@@ -186,9 +186,7 @@ fn parse_cube_text(text: &str) -> Result<CubeLut3D, CubeLutError> {
             // First data line → table mode.
             if let Ok(rgb) = parse_rgb_triplet(line) {
                 let Some(n) = size else {
-                    return Err(CubeLutError::Parse(
-                        "table data before LUT_3D_SIZE".into(),
-                    ));
+                    return Err(CubeLutError::Parse("table data before LUT_3D_SIZE".into()));
                 };
                 data.reserve(n * n * n * 3);
                 data.extend_from_slice(&rgb);
@@ -311,9 +309,7 @@ impl CubeLutCache {
         let path_str = path.to_str().unwrap_or("");
         let canonical = sandbox::resolve_user_path(path_str, &["cube"])?;
         let meta = fs::metadata(&canonical).map_err(|e| CubeLutError::Io(e.to_string()))?;
-        let mtime = meta
-            .modified()
-            .unwrap_or(SystemTime::UNIX_EPOCH);
+        let mtime = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
         let key = (canonical.clone(), mtime);
 
         if let Some(entry) = self.entries.get(&key) {
@@ -397,10 +393,7 @@ DOMAIN_MAX 1.0 1.0 1.0
 
     #[test]
     fn rejects_wrong_count() {
-        let err = CubeLut3D::parse(
-            b"LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n",
-        )
-        .unwrap_err();
+        let err = CubeLut3D::parse(b"LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n").unwrap_err();
         assert!(err.to_string().contains("expected"));
     }
 }

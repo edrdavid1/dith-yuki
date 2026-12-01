@@ -224,11 +224,7 @@ impl FullDocumentCache {
     /// Drop every slot for `doc` (cancel inflight + ready). Other docs stay.
     pub fn evict_document(&self, doc: u32) {
         let mut guard = self.inner.lock().expect("full_document cache lock");
-        let keys: Vec<(u32, u32)> = guard
-            .keys()
-            .copied()
-            .filter(|(d, _)| *d == doc)
-            .collect();
+        let keys: Vec<(u32, u32)> = guard.keys().copied().filter(|(d, _)| *d == doc).collect();
         for key in keys {
             if let Some(mut slot) = guard.remove(&key) {
                 slot.cancel.store(true, Ordering::Relaxed);
@@ -416,11 +412,7 @@ pub fn layer_has_full_document_filter_ex(layer: &Layer, include_ascii: bool) -> 
 }
 
 /// Full-document route including Gamedev Pipeline Tile mosaic / independent cells.
-pub fn layer_needs_full_document(
-    layer: &Layer,
-    doc: &Document,
-    include_ascii: bool,
-) -> bool {
+pub fn layer_needs_full_document(layer: &Layer, doc: &Document, include_ascii: bool) -> bool {
     if crate::gamedev::layer_needs_independent_cells(layer, &doc.gamedev.cell) {
         return true;
     }
@@ -521,11 +513,8 @@ pub fn compute_full_document_rgba_ex(
     let mut h = doc.height;
 
     // F4 pixel-perfect: dither at working res, nearest-upscale back to canvas.
-    let (work_w, work_h, pp_upscale) = crate::gamedev::resolve_pixel_perfect_work_size(
-        w,
-        h,
-        &doc.gamedev.pixel_perfect,
-    );
+    let (work_w, work_h, pp_upscale) =
+        crate::gamedev::resolve_pixel_perfect_work_size(w, h, &doc.gamedev.pixel_perfect);
     if pp_upscale > 1 && (work_w != w || work_h != h) {
         rgba = crate::gamedev::nearest_downsample_rgba_f32(&rgba, w, h, work_w, work_h)
             .map_err(EngineError::invalid_filter_params)?;
@@ -577,7 +566,8 @@ pub fn compute_full_document_rgba_ex(
                 palette_ms: 0.0,
                 apply_ms,
                 arc_ms,
-                misc_ms: (total_ms - (alloc_zero_ms + assemble_blit_ms + promote_f32_ms + apply_ms + arc_ms))
+                misc_ms: (total_ms
+                    - (alloc_zero_ms + assemble_blit_ms + promote_f32_ms + apply_ms + arc_ms))
                     .max(0.0),
                 total_ms,
             });
@@ -670,9 +660,7 @@ pub fn compute_full_document_rgba_ex(
                 // roundtrip would break FS / ed1d when mixed topologies force FD.
                 // Prefer live params over stale topology flags (ED→ordered switches).
                 let ed_strip = match &filter.params {
-                    FilterParams::DitherV2(p) => {
-                        p.mode.is_error_diffusion() || p.mode.is_ed1d()
-                    }
+                    FilterParams::DitherV2(p) => p.mode.is_error_diffusion() || p.mode.is_ed1d(),
                     _ => filter.requires_full_row || filter.requires_full_column,
                 };
                 if ed_strip {
@@ -1373,9 +1361,7 @@ pub fn apply_post_to_fd_result(
             }
             ExecutionScope::Tiled => {
                 let ed_strip = match &filter.params {
-                    FilterParams::DitherV2(p) => {
-                        p.mode.is_error_diffusion() || p.mode.is_ed1d()
-                    }
+                    FilterParams::DitherV2(p) => p.mode.is_error_diffusion() || p.mode.is_ed1d(),
                     _ => filter.requires_full_row || filter.requires_full_column,
                 };
                 if ed_strip {

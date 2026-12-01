@@ -384,9 +384,8 @@ impl PaletteService {
             });
         }
 
-        let format = palette_format_from_ext(&ext).ok_or_else(|| {
-            AppError::Generic(format!("Unsupported palette format: .{}", ext))
-        })?;
+        let format = palette_format_from_ext(&ext)
+            .ok_or_else(|| AppError::Generic(format!("Unsupported palette format: .{}", ext)))?;
 
         let linear_colors =
             do_import(file_path, format).map_err(|e| AppError::Generic(format!("{}", e)))?;
@@ -438,12 +437,10 @@ impl PaletteService {
         const MAX_ENTRIES: usize = 200;
         const MAX_ENTRY_BYTES: u64 = 1024 * 1024;
 
-        let file_path = engine_io::sandbox::resolve_user_path(&path, &["zip"]).map_err(|e| {
-            AppError::Generic(format!("Palette pack path rejected: {e}"))
-        })?;
-        let meta = std::fs::metadata(&file_path).map_err(|e| {
-            AppError::Generic(format!("Failed to read palette pack: {e}"))
-        })?;
+        let file_path = engine_io::sandbox::resolve_user_path(&path, &["zip"])
+            .map_err(|e| AppError::Generic(format!("Palette pack path rejected: {e}")))?;
+        let meta = std::fs::metadata(&file_path)
+            .map_err(|e| AppError::Generic(format!("Failed to read palette pack: {e}")))?;
         if meta.len() > MAX_ARCHIVE_BYTES {
             return Err(AppError::Generic(format!(
                 "Palette pack exceeds {} MiB limit",
@@ -498,9 +495,8 @@ impl PaletteService {
             entry
                 .read_to_end(&mut data)
                 .map_err(|e| AppError::Generic(format!("Failed to read '{base}': {e}")))?;
-            let linear = import_palette_bytes(&data, format).map_err(|e| {
-                AppError::Generic(format!("Failed to parse '{base}': {e}"))
-            })?;
+            let linear = import_palette_bytes(&data, format)
+                .map_err(|e| AppError::Generic(format!("Failed to parse '{base}': {e}")))?;
             if linear.is_empty() {
                 continue;
             }

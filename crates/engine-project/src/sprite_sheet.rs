@@ -105,14 +105,7 @@ pub fn process_sprite_sheet_rgba_f32_ex(
         independent: true,
     };
     let out_rgba = process_independent_cells_rgba8(
-        rgba_f32,
-        width,
-        height,
-        &cell,
-        filters,
-        palettes,
-        cancel,
-        None,
+        rgba_f32, width, height, &cell, filters, palettes, cancel, None,
     )?;
 
     match format {

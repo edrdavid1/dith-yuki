@@ -29,11 +29,7 @@ pub fn expand_adjust_spatial_filters(filters: &[FilterInstance]) -> Vec<FilterIn
                 vibrance,
                 hue,
                 clarity,
-            } if *blur > 1e-6
-                || *sharpness > 1e-6
-                || *noise > 1e-6
-                || clarity.abs() > 1e-6 =>
-            {
+            } if *blur > 1e-6 || *sharpness > 1e-6 || *noise > 1e-6 || clarity.abs() > 1e-6 => {
                 let need_blur_noise = *blur > 1e-6 || *noise > 1e-6;
                 let need_detail = *sharpness > 1e-6 || clarity.abs() > 1e-6;
 

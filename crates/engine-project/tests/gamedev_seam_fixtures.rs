@@ -9,9 +9,7 @@
 //!
 //! Plus: anisotropic stitch (bad H only) and flat + ε-floor guard.
 
-use engine_project::{
-    validate_seams_rgba8, SeamMode, SeamReport, SEAM_EPSILON, SEAM_K,
-};
+use engine_project::{validate_seams_rgba8, SeamMode, SeamReport, SEAM_EPSILON, SEAM_K};
 
 const W: u32 = 128;
 const H: u32 = 96;
@@ -45,7 +43,13 @@ fn fixture_gradient_seamless() -> Vec<u8> {
         for x in 0..W {
             // Mild horizontal variation so H-internal ≠ 0.
             let u = ((x as u64 * 40) / (W as u64)) as u8;
-            put(&mut buf, W, x, y, [v.saturating_add(u / 4), v, v.saturating_sub(u / 5), 255]);
+            put(
+                &mut buf,
+                W,
+                x,
+                y,
+                [v.saturating_add(u / 4), v, v.saturating_sub(u / 5), 255],
+            );
         }
     }
     force_seamless(&mut buf, W, H);
@@ -85,7 +89,13 @@ fn fixture_blocky(seed: u32) -> Vec<u8> {
                 .wrapping_add(by.wrapping_mul(2891336453))
                 .wrapping_add(seed);
             let c = (n ^ (n >> 9)) as u8;
-            put(&mut buf, W, x, y, [c, c.wrapping_add(20), c.wrapping_add(40), 255]);
+            put(
+                &mut buf,
+                W,
+                x,
+                y,
+                [c, c.wrapping_add(20), c.wrapping_add(40), 255],
+            );
         }
     }
     buf

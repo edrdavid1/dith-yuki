@@ -36,7 +36,12 @@ pub struct ExportJobChangedPayload {
     pub busy_kind: Option<String>,
 }
 
-fn emit_changed(app: Option<&AppHandle>, kind: ExportJobKind, active: bool, busy: Option<ExportJobKind>) {
+fn emit_changed(
+    app: Option<&AppHandle>,
+    kind: ExportJobKind,
+    active: bool,
+    busy: Option<ExportJobKind>,
+) {
     let Some(app) = app else {
         return;
     };

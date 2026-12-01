@@ -174,7 +174,9 @@ fn tile_on_non_multiple_changes_output() {
     let layer_on = bayer_layer(w, h);
     doc_on.root.push(LayerNode::Leaf(layer_on.clone()));
 
-    assert!(layer_needs_pipeline_tile_full_document(&layer_on, true, w, h));
+    assert!(layer_needs_pipeline_tile_full_document(
+        &layer_on, true, w, h
+    ));
     assert!(layer_needs_full_document(&layer_on, &doc_on, true));
     assert!(!layer_needs_full_document(&layer_off, &doc_off, true));
 

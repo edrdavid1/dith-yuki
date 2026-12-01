@@ -157,7 +157,10 @@ fn worse_axis_ratio(report: &SeamReport) -> Option<f64> {
 }
 
 fn worse_axis_detail(report: &SeamReport) -> (&'static str, f64) {
-    let hr = report.horizontal.ratio.unwrap_or(report.horizontal.r_boundary);
+    let hr = report
+        .horizontal
+        .ratio
+        .unwrap_or(report.horizontal.r_boundary);
     let vr = report.vertical.ratio.unwrap_or(report.vertical.r_boundary);
     if hr >= vr {
         ("H", hr)
@@ -276,11 +279,7 @@ pub fn evaluate_seamless_chip(
 }
 
 /// Cells chip from `GamedevContext.cell` + canvas size.
-pub fn evaluate_cells_chip(
-    ctx: &GamedevContext,
-    width: u32,
-    height: u32,
-) -> GamedevChip {
+pub fn evaluate_cells_chip(ctx: &GamedevContext, width: u32, height: u32) -> GamedevChip {
     let Some(cell) = ctx.cell.as_ref() else {
         return GamedevChip {
             id: GamedevChipId::Cells,
@@ -297,8 +296,7 @@ pub fn evaluate_cells_chip(
             id: GamedevChipId::Cells,
             state: ChipState::Warn,
             label: "cells · shared".into(),
-            tooltip: "Keep cells separate is off — neighboring cells share one dither pass."
-                .into(),
+            tooltip: "Keep cells separate is off — neighboring cells share one dither pass.".into(),
             action_label: None,
             action_id: None,
         };
@@ -377,9 +375,7 @@ pub fn evaluate_alpha_chip(ctx: &GamedevContext, result_rgba8: Option<&[u8]>) ->
         .map(has_semi_transparent_rgba8)
         .unwrap_or(false);
     if soft {
-        let n = result_rgba8
-            .map(count_semi_transparent_rgba8)
-            .unwrap_or(0);
+        let n = result_rgba8.map(count_semi_transparent_rgba8).unwrap_or(0);
         return GamedevChip {
             id: GamedevChipId::Alpha,
             state: ChipState::Warn,
@@ -402,8 +398,7 @@ pub fn evaluate_alpha_chip(ctx: &GamedevContext, result_rgba8: Option<&[u8]>) ->
             "alpha · dither".into()
         },
         tooltip: if ctx.alpha.no_dither_alpha {
-            "No soft (semi-transparent) edges. Alpha is not dithered."
-                .into()
+            "No soft (semi-transparent) edges. Alpha is not dithered.".into()
         } else {
             "No soft (semi-transparent) edges.".into()
         },
@@ -423,8 +418,9 @@ pub fn evaluate_stable_chip(layer: &Layer, ctx: &GamedevContext) -> GamedevChip 
             id: GamedevChipId::Stable,
             state: ChipState::Ok,
             label: "stable · ready".into(),
-            tooltip: "Pattern is frame-stable. Enable Animation / add a frame set to apply to folders."
-                .into(),
+            tooltip:
+                "Pattern is frame-stable. Enable Animation / add a frame set to apply to folders."
+                    .into(),
             action_label: None,
             action_id: None,
         };
@@ -440,8 +436,9 @@ pub fn evaluate_stable_chip(layer: &Layer, ctx: &GamedevContext) -> GamedevChip 
             } else {
                 "stable ✓".into()
             },
-            tooltip: "Ordered/blue-noise with fixed phase — identical frames produce identical bytes."
-                .into(),
+            tooltip:
+                "Ordered/blue-noise with fixed phase — identical frames produce identical bytes."
+                    .into(),
             action_label: None,
             action_id: None,
         };
@@ -538,9 +535,7 @@ fn stub_chips(state: ChipState, label: &str, tooltip: &str) -> Vec<GamedevChip> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filter::{
-        DitherModeV2, DitherParamsV2, FilterInstance, FilterKind, FilterParams,
-    };
+    use crate::filter::{DitherModeV2, DitherParamsV2, FilterInstance, FilterKind, FilterParams};
     use crate::types::{LayerId, LayerKind};
 
     fn bayer_layer(w: u32, h: u32) -> Layer {
@@ -595,7 +590,10 @@ mod tests {
         assert_eq!(chip_state_for_seam_report(&report), ChipState::Warn);
         let chip = seamless_chip_from_tile(true, 32, 32, Some(&report));
         assert_eq!(chip.state, ChipState::Warn);
-        assert_eq!(chip.action_id.as_deref(), Some(chip_action::ENABLE_WRAP_PADDING));
+        assert_eq!(
+            chip.action_id.as_deref(),
+            Some(chip_action::ENABLE_WRAP_PADDING)
+        );
     }
 
     #[test]

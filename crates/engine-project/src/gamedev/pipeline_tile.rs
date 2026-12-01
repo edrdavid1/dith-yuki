@@ -172,9 +172,10 @@ fn enabled_has_ed_dither(layer: &Layer) -> bool {
 }
 
 fn enabled_has_any_dither(layer: &Layer) -> bool {
-    layer.filters.iter().any(|f| {
-        f.enabled && matches!(&f.params, FilterParams::DitherV2(_))
-    })
+    layer
+        .filters
+        .iter()
+        .any(|f| f.enabled && matches!(&f.params, FilterParams::DitherV2(_)))
 }
 
 /// Layer wants Pipeline Tile when Tile is on and a dither filter is enabled.
@@ -529,7 +530,9 @@ mod tests {
     fn ed_never_skips_mosaic() {
         let layer = ed_layer(64, 64);
         assert!(!should_skip_mosaic(&layer, 64, 64));
-        assert!(layer_needs_pipeline_tile_full_document(&layer, true, 64, 64));
+        assert!(layer_needs_pipeline_tile_full_document(
+            &layer, true, 64, 64
+        ));
         assert!(!layer_wants_ordered_pipeline_tile(&layer, true));
         assert!(layer_wants_pipeline_tile(&layer, true));
     }

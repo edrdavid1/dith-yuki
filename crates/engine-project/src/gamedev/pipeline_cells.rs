@@ -83,11 +83,7 @@ pub fn layer_needs_independent_cells(layer: &Layer, cell: &Option<CellSettings>)
 }
 
 /// Crop target so width/height are multiples of the cell (top-left crop).
-pub fn cell_grid_crop_size(
-    width: u32,
-    height: u32,
-    cell: &CellSettings,
-) -> Option<(u32, u32)> {
+pub fn cell_grid_crop_size(width: u32, height: u32, cell: &CellSettings) -> Option<(u32, u32)> {
     if cell.w == 0 || cell.h == 0 {
         return None;
     }
@@ -118,14 +114,7 @@ fn hash_cell_input(rgba: &[f32], filters: &[FilterInstance], padding: u32) -> u6
     hasher.finish()
 }
 
-fn extract_cell_f32(
-    src: &[f32],
-    width: u32,
-    x0: u32,
-    y0: u32,
-    cw: u32,
-    ch: u32,
-) -> Vec<f32> {
+fn extract_cell_f32(src: &[f32], width: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> Vec<f32> {
     let mut out = Vec::with_capacity((cw as usize) * (ch as usize) * 4);
     for y in y0..y0 + ch {
         let row = (y as usize) * (width as usize) * 4;
@@ -180,15 +169,7 @@ fn crop_rgba8(src: &[u8], sw: u32, x0: u32, y0: u32, cw: u32, ch: u32) -> Vec<u8
     out
 }
 
-fn blit_rgba8(
-    dest: &mut [u8],
-    width: u32,
-    x0: u32,
-    y0: u32,
-    cw: u32,
-    ch: u32,
-    src: &[u8],
-) {
+fn blit_rgba8(dest: &mut [u8], width: u32, x0: u32, y0: u32, cw: u32, ch: u32, src: &[u8]) {
     for y in 0..ch {
         for x in 0..cw {
             let si = ((y as usize) * (cw as usize) + (x as usize)) * 4;
@@ -273,16 +254,8 @@ pub fn process_independent_cells_rgba8(
             let y0 = row * cell.h;
             let cw = cell.w.min(width - x0);
             let ch = cell.h.min(height - y0);
-            let (padded, pw, ph, pad_x, pad_y) = extract_cell_padded_f32(
-                rgba_f32,
-                width,
-                height,
-                x0,
-                y0,
-                cw,
-                ch,
-                cell.padding,
-            );
+            let (padded, pw, ph, pad_x, pad_y) =
+                extract_cell_padded_f32(rgba_f32, width, height, x0, y0, cw, ch, cell.padding);
             let input_hash = hash_cell_input(&padded, filters, cell.padding);
             if let Some(cache) = cache {
                 if let Ok(guard) = cache.entries.lock() {
@@ -389,17 +362,9 @@ mod tests {
             }
         }
         let cancel = AtomicBool::new(false);
-        let out1 = process_independent_cells_rgba8(
-            &src,
-            w,
-            h,
-            &cell,
-            &[ed_filter()],
-            &[],
-            &cancel,
-            None,
-        )
-        .unwrap();
+        let out1 =
+            process_independent_cells_rgba8(&src, w, h, &cell, &[ed_filter()], &[], &cancel, None)
+                .unwrap();
 
         // Change only the left cell.
         let mut src2 = src.clone();
@@ -411,27 +376,16 @@ mod tests {
                 src2[i + 2] = 0.9;
             }
         }
-        let out2 = process_independent_cells_rgba8(
-            &src2,
-            w,
-            h,
-            &cell,
-            &[ed_filter()],
-            &[],
-            &cancel,
-            None,
-        )
-        .unwrap();
+        let out2 =
+            process_independent_cells_rgba8(&src2, w, h, &cell, &[ed_filter()], &[], &cancel, None)
+                .unwrap();
 
         // Right cell bytes must be identical.
         for y in 0..h {
             for x in 4..w {
                 for c in 0..4 {
                     let i = ((y * w + x) * 4 + c) as usize;
-                    assert_eq!(
-                        out1[i], out2[i],
-                        "right cell changed at ({x},{y},c{c})"
-                    );
+                    assert_eq!(out1[i], out2[i], "right cell changed at ({x},{y},c{c})");
                 }
             }
         }
@@ -469,7 +423,9 @@ mod tests {
             4,
             "four cells cached after first pass"
         );
-        let hits_before = CELL_PIPELINE_METRICS.cells_cache_hit.load(Ordering::Relaxed);
+        let hits_before = CELL_PIPELINE_METRICS
+            .cells_cache_hit
+            .load(Ordering::Relaxed);
         let _ = process_independent_cells_rgba8(
             &src,
             w,
@@ -481,7 +437,9 @@ mod tests {
             Some(&cache),
         )
         .unwrap();
-        let hits_after = CELL_PIPELINE_METRICS.cells_cache_hit.load(Ordering::Relaxed);
+        let hits_after = CELL_PIPELINE_METRICS
+            .cells_cache_hit
+            .load(Ordering::Relaxed);
         assert!(
             hits_after >= hits_before + 4,
             "second pass should hit cache for all cells ({hits_before} → {hits_after})"

@@ -256,9 +256,7 @@ fn assemble_layer_processed_rgba8(
 ) -> Result<Vec<u8>, ProjectError> {
     use crate::filters::apply::apply_filter_to_tile_with_caches;
     use crate::filters::dither_residuals::ErrorResidualsStore;
-    use crate::filters::full_document::{
-        compute_full_document_rgba, layer_needs_full_document,
-    };
+    use crate::filters::full_document::{compute_full_document_rgba, layer_needs_full_document};
     use engine_tiles::block_cache::BlockRepresentativeCache;
     use std::sync::atomic::AtomicBool;
 

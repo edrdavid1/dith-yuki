@@ -11,7 +11,8 @@ use engine_project::filters::full_document::{
 use engine_project::gamedev::{
     begin_pipeline_tile_pass, chip_state_for_seam_report, layer_needs_pipeline_tile_full_document,
     pipeline_tile_fits_limits, pipeline_tile_memory_gate_error, seamless_chip_from_tile,
-    should_skip_mosaic, validate_seams_rgba8, PipelineTileError, SeamMode, PIPELINE_TILE_MAX_MOSAIC_PIXELS,
+    should_skip_mosaic, validate_seams_rgba8, PipelineTileError, SeamMode,
+    PIPELINE_TILE_MAX_MOSAIC_PIXELS,
 };
 use engine_project::layer::{Layer, LayerNode};
 use engine_project::types::{DocumentId, LayerId, LayerKind};

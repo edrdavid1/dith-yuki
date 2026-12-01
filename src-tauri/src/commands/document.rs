@@ -5,9 +5,7 @@ use tauri::{AppHandle, State};
 use crate::commands::{
     emit_document_changed, schedule_dirty_viewport_tiles, AppState, DocumentResponse, QuitGuard,
 };
-use crate::document_session::{
-    emit_tabs_changed, maybe_emit_memory_warning, OpenDocumentsPayload,
-};
+use crate::document_session::{emit_tabs_changed, maybe_emit_memory_warning, OpenDocumentsPayload};
 pub use crate::services::document_service::{
     AsciiClipboardRequest, BlankBackground, ExportAsciiRequest, ExportImageRequest,
     ExportPatternRequest, ImportPatternRequest, ImportPatternResponse, LoadImageResponse,

@@ -8,7 +8,9 @@ mod macos;
 mod windows;
 
 #[cfg(target_os = "macos")]
-pub use macos::{begin_bookmark_access, bookmark_still_valid, create_security_bookmark, BookmarkGuard};
+pub use macos::{
+    begin_bookmark_access, bookmark_still_valid, create_security_bookmark, BookmarkGuard,
+};
 
 #[cfg(not(target_os = "macos"))]
 pub struct BookmarkGuard;

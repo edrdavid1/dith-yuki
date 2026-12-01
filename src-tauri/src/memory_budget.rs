@@ -8,12 +8,10 @@ pub const MAX_RAM_BUDGET_BYTES: usize = 4 * 1024 * 1024 * 1024;
 
 /// Floor for the adaptive document side limit (matches the former fixed cap).
 /// SYNC: `engine_project::serialize::limits::MIN_DOCUMENT_DIMENSION`.
-pub const MIN_DOCUMENT_DIMENSION: u32 =
-    engine_project::serialize::MIN_DOCUMENT_DIMENSION;
+pub const MIN_DOCUMENT_DIMENSION: u32 = engine_project::serialize::MIN_DOCUMENT_DIMENSION;
 /// Absolute interactive / product ceiling (device-adaptive, never above this).
 /// SYNC: `engine_project::serialize::limits::ABS_MAX_DOCUMENT_DIMENSION`.
-pub const ABS_MAX_DOCUMENT_DIMENSION: u32 =
-    engine_project::serialize::ABS_MAX_DOCUMENT_DIMENSION;
+pub const ABS_MAX_DOCUMENT_DIMENSION: u32 = engine_project::serialize::ABS_MAX_DOCUMENT_DIMENSION;
 /// RGBA f32 bytes per pixel used for peak import sizing.
 const F32_RGBA_BYTES: u64 = 16;
 
@@ -104,7 +102,11 @@ pub struct DocumentSizeLimits {
 }
 
 impl DocumentSizeLimits {
-    pub fn for_max_dimension(max_dimension: u32, source: DocumentLimitSource, total_system_ram: u64) -> Self {
+    pub fn for_max_dimension(
+        max_dimension: u32,
+        source: DocumentLimitSource,
+        total_system_ram: u64,
+    ) -> Self {
         let side = max_dimension.clamp(MIN_DOCUMENT_DIMENSION, ABS_MAX_DOCUMENT_DIMENSION);
         // Always `u64` — never `u32`/`usize` square on 32-bit hosts.
         let max_pixels = (side as u64).saturating_mul(side as u64);
@@ -242,7 +244,10 @@ mod tests {
 
     #[test]
     fn document_dim_weak_machine_still_offers_floor() {
-        assert_eq!(compute_max_document_dimension(2 * GIB), MIN_DOCUMENT_DIMENSION);
+        assert_eq!(
+            compute_max_document_dimension(2 * GIB),
+            MIN_DOCUMENT_DIMENSION
+        );
         assert_eq!(compute_max_document_dimension(GIB), MIN_DOCUMENT_DIMENSION);
     }
 
@@ -262,11 +267,8 @@ mod tests {
 
     #[test]
     fn env_override_clamped_to_abs_range() {
-        let over = DocumentSizeLimits::for_max_dimension(
-            999_999,
-            DocumentLimitSource::EnvOverride,
-            0,
-        );
+        let over =
+            DocumentSizeLimits::for_max_dimension(999_999, DocumentLimitSource::EnvOverride, 0);
         assert_eq!(over.max_dimension, ABS_MAX_DOCUMENT_DIMENSION);
         let under = DocumentSizeLimits::for_max_dimension(100, DocumentLimitSource::EnvOverride, 0);
         assert_eq!(under.max_dimension, MIN_DOCUMENT_DIMENSION);

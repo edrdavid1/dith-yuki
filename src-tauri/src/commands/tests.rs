@@ -841,7 +841,10 @@ fn validate_document_dimensions_rejects_zero_and_over_max() {
     assert!(validate_document_dimensions(100, 0, limits).is_err());
     assert!(validate_document_dimensions(MAX_DOCUMENT_DIMENSION + 1, 100, limits).is_err());
     assert!(validate_document_dimensions(100, MAX_DOCUMENT_DIMENSION + 1, limits).is_err());
-    assert!(validate_document_dimensions(MAX_DOCUMENT_DIMENSION, MAX_DOCUMENT_DIMENSION, limits).is_ok());
+    assert!(
+        validate_document_dimensions(MAX_DOCUMENT_DIMENSION, MAX_DOCUMENT_DIMENSION, limits)
+            .is_ok()
+    );
 }
 
 #[test]

@@ -306,7 +306,12 @@ fn sample_rgba_bilinear(tile: &PixelTile, fx: f32, fy: f32) -> [f32; 4] {
     out
 }
 
-fn apply_phosphor_bleed(center: [f32; 4], left: [f32; 4], right: [f32; 4], amount: f32) -> [f32; 4] {
+fn apply_phosphor_bleed(
+    center: [f32; 4],
+    left: [f32; 4],
+    right: [f32; 4],
+    amount: f32,
+) -> [f32; 4] {
     let a = amount.clamp(0.0, 1.0);
     if a <= 0.0 {
         return center;
@@ -320,7 +325,14 @@ fn apply_phosphor_bleed(center: [f32; 4], left: [f32; 4], right: [f32; 4], amoun
     ]
 }
 
-fn apply_sharpen(center: [f32; 4], n: [f32; 4], s: [f32; 4], e: [f32; 4], w: [f32; 4], amount: f32) -> [f32; 4] {
+fn apply_sharpen(
+    center: [f32; 4],
+    n: [f32; 4],
+    s: [f32; 4],
+    e: [f32; 4],
+    w: [f32; 4],
+    amount: f32,
+) -> [f32; 4] {
     let a = amount.clamp(0.0, 1.0);
     if a <= 0.0 {
         return center;
@@ -366,9 +378,8 @@ pub fn apply_crt_into(
     let line_width = params.clamped_line_width();
     let scale = params.clamped_scale();
     let compensate = params.compensate_scale();
-    let need_spatial = params.curvature > 1e-6
-        || params.phosphor_bleed > 1e-6
-        || params.sharpness > 1e-6;
+    let need_spatial =
+        params.curvature > 1e-6 || params.phosphor_bleed > 1e-6 || params.sharpness > 1e-6;
     // Phosphor bleed steps with pattern scale, but stays inside HALO.
     let bleed_step = (scale as f32).min(SPATIAL_CAP).max(1.0);
 

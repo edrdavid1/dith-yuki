@@ -9,11 +9,10 @@ use std::sync::Arc;
 use engine_color::global_cube_lut_cache;
 use engine_gpu::{
     compile_graph, palette_guided_params, palette_mixed_params_from_palette,
-    palette_quantize_params_from_lut, AdjustPointwisePassParams, BayerPassParams, ComputeGraph,
-    BlurNoisePassParams, CpuCheckpointKind, CrtPassParams, CubeLutPassParams, CurvesPassParams,
-    DetailPassParams, GlowPassParams,
-    GpuPipelineKey, GraphCompileError, GraphLayerFilter, HalftonePassParams, LevelsPassParams,
-    PointwiseOp, PointwisePassParams,
+    palette_quantize_params_from_lut, AdjustPointwisePassParams, BayerPassParams,
+    BlurNoisePassParams, ComputeGraph, CpuCheckpointKind, CrtPassParams, CubeLutPassParams,
+    CurvesPassParams, DetailPassParams, GlowPassParams, GpuPipelineKey, GraphCompileError,
+    GraphLayerFilter, HalftonePassParams, LevelsPassParams, PointwiseOp, PointwisePassParams,
 };
 
 use crate::document::Document;
@@ -169,23 +168,21 @@ fn build_gpu_layer_filter(
             threshold: *threshold,
             softness: *softness,
         }),
-        FilterParams::BlurNoise { blur, noise }
-            if *blur <= 1e-4 && *noise <= 1e-6 =>
+        FilterParams::BlurNoise { blur, noise } if *blur <= 1e-4 && *noise <= 1e-6 => {
+            GraphLayerFilter::Skip
+        }
+        FilterParams::BlurNoise { blur, noise } => {
+            GraphLayerFilter::BlurNoise(BlurNoisePassParams {
+                blur: *blur,
+                noise: *noise,
+            })
+        }
+        FilterParams::Detail { clarity, sharpness }
+            if clarity.abs() <= 1e-6 && *sharpness <= 1e-6 =>
         {
             GraphLayerFilter::Skip
         }
-        FilterParams::BlurNoise { blur, noise } => GraphLayerFilter::BlurNoise(BlurNoisePassParams {
-            blur: *blur,
-            noise: *noise,
-        }),
-        FilterParams::Detail {
-            clarity,
-            sharpness,
-        } if clarity.abs() <= 1e-6 && *sharpness <= 1e-6 => GraphLayerFilter::Skip,
-        FilterParams::Detail {
-            clarity,
-            sharpness,
-        } => GraphLayerFilter::Detail(DetailPassParams {
+        FilterParams::Detail { clarity, sharpness } => GraphLayerFilter::Detail(DetailPassParams {
             clarity: *clarity,
             sharpness: *sharpness,
         }),
@@ -231,14 +228,12 @@ fn build_gpu_layer_filter(
                 }),
             })
         }
-        FilterParams::Curves { curve, channel } => {
-            match bake_curves_pass(curve, *channel) {
-                Some(p) => GraphLayerFilter::Pointwise(PointwisePassParams {
-                    op: PointwiseOp::Curves(p),
-                }),
-                None => GraphLayerFilter::CpuCheckpoint(CpuCheckpointKind::UnsupportedFilter),
-            }
-        }
+        FilterParams::Curves { curve, channel } => match bake_curves_pass(curve, *channel) {
+            Some(p) => GraphLayerFilter::Pointwise(PointwisePassParams {
+                op: PointwiseOp::Curves(p),
+            }),
+            None => GraphLayerFilter::CpuCheckpoint(CpuCheckpointKind::UnsupportedFilter),
+        },
         FilterParams::CubeLut { path, amount } => match bake_cube_lut_pass(path, *amount) {
             Some(p) => GraphLayerFilter::CubeLut(p),
             None => {
@@ -330,9 +325,7 @@ fn bake_cube_lut_pass(path: &str, amount: f32) -> Option<CubeLutPassParams> {
     if path.trim().is_empty() || amount == 0.0 {
         return None;
     }
-    let lut = global_cube_lut_cache()
-        .get_or_load(Path::new(path))
-        .ok()?;
+    let lut = global_cube_lut_cache().get_or_load(Path::new(path)).ok()?;
     Some(CubeLutPassParams {
         size: lut.size as u32,
         amount,
@@ -796,10 +789,7 @@ mod tests {
                 },
             ),
             FilterInstance::new(FilterKind::Invert, FilterParams::Invert {}),
-            FilterInstance::new(
-                FilterKind::Crt,
-                crate::filter::crt_params(2, 0.5, 0.0),
-            ),
+            FilterInstance::new(FilterKind::Crt, crate::filter::crt_params(2, 0.5, 0.0)),
             bayer_layer(),
         ];
         let g = compile_layer_graph(&filters).unwrap();
@@ -964,10 +954,7 @@ mod tests {
 
     #[test]
     fn crt_compiles_gpu_node() {
-        let f = FilterInstance::new(
-            FilterKind::Crt,
-            crate::filter::crt_params(2, 0.5, 0.25),
-        );
+        let f = FilterInstance::new(FilterKind::Crt, crate::filter::crt_params(2, 0.5, 0.25));
         let g = compile_layer_graph(&[f]).unwrap();
         assert!(g.is_gpu_only());
         assert!(matches!(

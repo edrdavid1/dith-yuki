@@ -37,7 +37,10 @@ fn new_reader_opens_all_phase1_goldens() {
     for rel in rels {
         let bytes = fs::read(fixtures_root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
         let opened = open(&bytes).unwrap_or_else(|e| panic!("{rel} must open: {e}"));
-        assert!(!opened.migrated, "{rel} should not be migrated on v1 ladder");
+        assert!(
+            !opened.migrated,
+            "{rel} should not be migrated on v1 ladder"
+        );
         assert!(
             opened.read_only.is_none(),
             "{rel} should be writable on current app"
@@ -60,8 +63,7 @@ fn unknown_optional_field_preserved_on_round_trip() {
     let saved = write_project_to_bytes(&doc, &staging, "2.0.6", |_| unreachable!(), &opts).unwrap();
 
     let staging2 = TileCache::new(32 * 1024 * 1024);
-    let opened2 =
-        open_project_from_bytes(&saved.zip_bytes, &staging2, DocumentId::new(2)).unwrap();
+    let opened2 = open_project_from_bytes(&saved.zip_bytes, &staging2, DocumentId::new(2)).unwrap();
     assert_eq!(
         opened2.document.extra.get("phase2_canary_optional"),
         Some(&json!({"v": 1}))
@@ -81,7 +83,10 @@ fn unknown_required_feature_opens_read_only() {
 
     let document = reader.read_entry("document.json").unwrap();
     let mut entries: Vec<(String, Vec<u8>)> = vec![
-        ("manifest.json".into(), serde_json::to_vec_pretty(&man).unwrap()),
+        (
+            "manifest.json".into(),
+            serde_json::to_vec_pretty(&man).unwrap(),
+        ),
         ("document.json".into(), document),
     ];
     for name in reader.entry_names() {
@@ -194,7 +199,6 @@ fn save_round_trip_clears_nothing_on_fresh_v1() {
     })
     .unwrap();
     let staging2 = TileCache::new(32 * 1024 * 1024);
-    let again =
-        open_project_from_bytes(&saved.zip_bytes, &staging2, DocumentId::new(2)).unwrap();
+    let again = open_project_from_bytes(&saved.zip_bytes, &staging2, DocumentId::new(2)).unwrap();
     assert!(again.read_only.is_none());
 }

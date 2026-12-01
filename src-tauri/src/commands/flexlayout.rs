@@ -3,8 +3,8 @@
 //! SoT is `load_shell_layout` / `save_shell_layout` (single `layout.json`).
 //! Legacy per-side and `flexlayout_state` commands were removed in W10.
 
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use tauri::State;
 
 use crate::commands::AppState;
@@ -26,8 +26,8 @@ pub fn load_shell_layout(state: State<Arc<AppState>>) -> Result<String, String> 
 /// Save the full left/center/right envelope atomically.
 #[tauri::command]
 pub fn save_shell_layout(state: State<Arc<AppState>>, json: String) -> Result<(), String> {
-    let mut env: LayoutEnvelope = serde_json::from_str(&json)
-        .map_err(|e| format!("Invalid shell layout JSON: {e}"))?;
+    let mut env: LayoutEnvelope =
+        serde_json::from_str(&json).map_err(|e| format!("Invalid shell layout JSON: {e}"))?;
     if env.version == 0 {
         env.version = LAYOUT_VERSION;
     }

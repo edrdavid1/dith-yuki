@@ -145,7 +145,8 @@ pub fn resolve_frame_palettes<'a>(
 
 /// Whether batch/frame apply should lock pattern phase.
 pub fn should_lock_pattern_phase(ctx: &GamedevContext) -> bool {
-    !matches!(ctx.threshold_mask, MaskPolicy::Free) || ctx.job == super::context::GamedevJob::Animation
+    !matches!(ctx.threshold_mask, MaskPolicy::Free)
+        || ctx.job == super::context::GamedevJob::Animation
 }
 
 /// Apply one ordered/BN frame to RGBA8 with optional delta copy from previous.
@@ -368,8 +369,9 @@ pub fn process_frame_set_to_folder(
             }
         };
 
-        std::fs::write(&output, &bytes)
-            .map_err(|e| FramePipelineError::Headless(format!("write {}: {e}", output.display())))?;
+        std::fs::write(&output, &bytes).map_err(|e| {
+            FramePipelineError::Headless(format!("write {}: {e}", output.display()))
+        })?;
         all_colors.extend(rgba8_unique_opaque_colors(&out_rgba));
         results.push(HeadlessJobResult {
             input: input.clone(),
@@ -385,10 +387,7 @@ pub fn process_frame_set_to_folder(
         .load(Ordering::Relaxed)
         .saturating_sub(pixels_before);
 
-    let palette_cap = palettes
-        .first()
-        .map(|p| p.colors.len())
-        .unwrap_or(0);
+    let palette_cap = palettes.first().map(|p| p.colors.len()).unwrap_or(0);
     Ok((
         results,
         FrameSetReport {
@@ -427,10 +426,12 @@ pub fn identical_frames_bitwise_equal(
     palettes: &[Palette],
 ) -> Result<bool, FramePipelineError> {
     let cancel = AtomicBool::new(false);
-    let (out_a, _, _) =
-        dither_frame_rgba8(rgba_a, width, height, filters, palettes, &cancel, None, None, None)?;
-    let (out_b, _, _) =
-        dither_frame_rgba8(rgba_b, width, height, filters, palettes, &cancel, None, None, None)?;
+    let (out_a, _, _) = dither_frame_rgba8(
+        rgba_a, width, height, filters, palettes, &cancel, None, None, None,
+    )?;
+    let (out_b, _, _) = dither_frame_rgba8(
+        rgba_b, width, height, filters, palettes, &cancel, None, None, None,
+    )?;
     Ok(out_a == out_b)
 }
 
@@ -441,8 +442,7 @@ pub fn collect_frame_paths(dir: &Path) -> Result<Vec<PathBuf>, FramePipelineErro
     let entries = std::fs::read_dir(dir)
         .map_err(|e| FramePipelineError::Headless(format!("read dir: {e}")))?;
     for entry in entries {
-        let entry =
-            entry.map_err(|e| FramePipelineError::Headless(format!("read dir: {e}")))?;
+        let entry = entry.map_err(|e| FramePipelineError::Headless(format!("read dir: {e}")))?;
         let path = entry.path();
         if !path.is_file() {
             continue;

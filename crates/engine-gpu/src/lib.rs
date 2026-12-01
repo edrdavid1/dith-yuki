@@ -18,17 +18,17 @@ mod composite;
 mod context;
 mod crt;
 mod decision;
-pub mod dot_diffusion;
-mod glow;
-mod pointwise;
 mod dispatch;
+pub mod dot_diffusion;
 pub mod ed_prototype;
 pub mod ed_wavefront_spike;
 mod executor;
+mod glow;
 mod graph;
 mod halftone;
 mod palette_guided;
 mod palette_quantize;
+mod pointwise;
 mod prefer;
 pub mod resident;
 mod stats;
@@ -59,29 +59,29 @@ pub use composite::{
 };
 pub use context::GpuContext;
 pub use crt::{apply_crt_gpu, CrtGpuParams};
-pub use glow::{apply_glow_gpu, GlowGpuParams};
-pub use pointwise::{apply_pointwise_gpu, PointwiseGpuParams};
 pub use decision::{decide_tile_dispatch, TileDispatch, TileDispatchInput};
-pub use dot_diffusion::{
-    apply_dot_diffusion_gpu, apply_dot_diffusion_gpu_opts, dot_diffusion_class_positions,
-    DotDiffusionGpuOpts, DOT_DIFFUSION_CLASS, DOT_DIFFUSION_SHADER_SRC,
-};
 pub use dispatch::{
     core_pixel_count, dispatch_rgba32, map_read_with_timeout, TileUniforms, CORE_SIZE,
     FLOATS_PER_TILE, MAP_TIMEOUT_DEFAULT, WORKGROUP_SIZE,
 };
+pub use dot_diffusion::{
+    apply_dot_diffusion_gpu, apply_dot_diffusion_gpu_opts, dot_diffusion_class_positions,
+    DotDiffusionGpuOpts, DOT_DIFFUSION_CLASS, DOT_DIFFUSION_SHADER_SRC,
+};
 pub use executor::{GpuExecutor, GpuFrameJob, GpuTileWork};
+pub use glow::{apply_glow_gpu, GlowGpuParams};
 pub use graph::{
-    compile_graph, AdjustPointwisePassParams, BayerPassParams, ComputeGraph, CpuCheckpointKind,
-    BlurNoisePassParams, CrosshatchPassParams, CrtPassParams, CubeLutPassParams, CurvesPassParams,
+    compile_graph, AdjustPointwisePassParams, BayerPassParams, BlurNoisePassParams, ComputeGraph,
+    CpuCheckpointKind, CrosshatchPassParams, CrtPassParams, CubeLutPassParams, CurvesPassParams,
     DetailPassParams, GlowPassParams, GpuPass, GpuPipelineKey, GraphCompileError, GraphLayerFilter,
-    GraphNode, HalftonePassParams, LevelsPassParams, LineScreenPassParams,
-    PaletteGuidedPassParams, PaletteMixedPassParams, PaletteQuantizePassParams, PointwiseOp,
-    PointwisePassParams, VoidAndClusterPassParams, WavePassParams,
+    GraphNode, HalftonePassParams, LevelsPassParams, LineScreenPassParams, PaletteGuidedPassParams,
+    PaletteMixedPassParams, PaletteQuantizePassParams, PointwiseOp, PointwisePassParams,
+    VoidAndClusterPassParams, WavePassParams,
 };
 pub use halftone::{apply_halftone_gpu, HalftoneGpuParams};
 pub use palette_guided::{palette_guided_params, palette_mixed_params_from_palette};
 pub use palette_quantize::palette_quantize_params_from_lut;
+pub use pointwise::{apply_pointwise_gpu, PointwiseGpuParams};
 pub use prefer::{
     force_cpu, gpu_filters_enabled, gpu_preview_enabled, gpu_resident_enabled, gpu_warmup_enabled,
     pointwise_gpu_enabled, prefer_gpu, set_gpu_preview_ui_override, spatial_gpu_enabled,
@@ -89,8 +89,8 @@ pub use prefer::{
 pub use resident::{
     GpuTileCache, GpuVramStats, ResidentBayerPipelines, ResidentBlurNoisePipelines,
     ResidentCompositePipelines, ResidentCrosshatchPipelines, ResidentCrtPipelines,
-    ResidentDetailPipelines, ResidentGlowPipelines, ResidentHalftonePipelines,
-    ResidentLineScreenPipelines, ResidentPaletteGuidedPipelines, ResidentCubeLutPipelines,
+    ResidentCubeLutPipelines, ResidentDetailPipelines, ResidentGlowPipelines,
+    ResidentHalftonePipelines, ResidentLineScreenPipelines, ResidentPaletteGuidedPipelines,
     ResidentPalettePipelines, ResidentPointwisePipelines, ResidentVoidAndClusterPipelines,
     ResidentWavePipelines, TILE_EXTENT,
 };

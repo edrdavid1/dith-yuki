@@ -1117,9 +1117,8 @@ mod tests {
     fn missing_profile_message_includes_name_and_short_hash() {
         let cfg = SoftProofConfig {
             enabled: false,
-            profile_id:
-                "import:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
-                    .into(),
+            profile_id: "import:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+                .into(),
             intent: SoftProofIntent::Relative,
             bpc: true,
             profile_display_name: Some("FOGRA51 Coated".into()),
@@ -1128,6 +1127,9 @@ mod tests {
         assert!(msg.contains("FOGRA51 Coated"), "{msg}");
         assert!(msg.contains("abcdef01"), "{msg}");
         assert!(msg.contains("Soft proof is off"), "{msg}");
-        assert_eq!(SoftProofConfig::short_profile_ref(&cfg.profile_id), "abcdef01");
+        assert_eq!(
+            SoftProofConfig::short_profile_ref(&cfg.profile_id),
+            "abcdef01"
+        );
     }
 }

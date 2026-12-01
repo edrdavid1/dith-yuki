@@ -65,9 +65,10 @@ fn bootstrap_extra_gamedev_lifts_to_typed_field() {
         "vendor_only": true
     });
     let mut file2: DocumentFile = serde_json::from_value(v2).unwrap();
-    file2
-        .extra
-        .insert(GAMEDEV_EXTRA_KEY.into(), serde_json::to_value(&ctx).unwrap());
+    file2.extra.insert(
+        GAMEDEV_EXTRA_KEY.into(),
+        serde_json::to_value(&ctx).unwrap(),
+    );
     file2.finalize_gamedev_migration();
     assert!(file2.gamedev.export.png8);
     assert!(!file2.extra.contains_key(GAMEDEV_EXTRA_KEY));
@@ -194,13 +195,13 @@ fn save_open_dyproj_preserves_gamedev_context() {
     doc.gamedev.pixel_perfect.nearest_preview = true;
 
     let cache = TileCache::new(64 * 1024 * 1024);
-    let saved = engine_project::serialize::save_project_to_bytes(
-        &doc,
-        &cache,
-        "0.0.0-test",
-        |_| Err(engine_project::serialize::ProjectError::MissingEntry("n/a".into())),
-    )
-    .expect("save");
+    let saved =
+        engine_project::serialize::save_project_to_bytes(&doc, &cache, "0.0.0-test", |_| {
+            Err(engine_project::serialize::ProjectError::MissingEntry(
+                "n/a".into(),
+            ))
+        })
+        .expect("save");
 
     let staging = TileCache::new(64 * 1024 * 1024);
     let opened = engine_project::serialize::open_project_from_bytes(

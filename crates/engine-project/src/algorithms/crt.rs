@@ -8,15 +8,12 @@ use engine_tiles::PixelTile;
 use serde::Deserialize;
 
 use crate::filters::context::FilterContext;
-use crate::filters::crt::{
-    apply_crt_into, CrtApplyParams, CrtMaskType, CrtOrientation,
-};
+use crate::filters::crt::{apply_crt_into, CrtApplyParams, CrtMaskType, CrtOrientation};
 
 use super::scratch::scratch_src;
 
 const MASK_OPTIONS: &[(&str, &str)] = &[("aperture", "Aperture"), ("shadow", "Shadow")];
-const ORIENT_OPTIONS: &[(&str, &str)] =
-    &[("horizontal", "Horizontal"), ("vertical", "Vertical")];
+const ORIENT_OPTIONS: &[(&str, &str)] = &[("horizontal", "Horizontal"), ("vertical", "Vertical")];
 
 const SCHEMA: &[ParamField] = &[
     ParamField::Slider {

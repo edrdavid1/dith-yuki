@@ -185,8 +185,7 @@ pub async fn print_export_run(
         Some(&app_for_end),
         crate::export_job::ExportJobKind::Print,
     );
-    result
-        .map_err(|e| format!("print export task failed: {e}"))?
+    result.map_err(|e| format!("print export task failed: {e}"))?
 }
 
 #[tauri::command]

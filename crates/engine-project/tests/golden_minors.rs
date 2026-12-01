@@ -71,9 +71,13 @@ fn write_opts() -> ProjectWriteOptions {
 }
 
 fn save(doc: &Document, cache: &TileCache) -> Result<Vec<u8>, ProjectError> {
-    let saved = write_project_to_bytes(doc, cache, APP_VERSION, |_| {
-        Err(ProjectError::Io("no custom png in golden minors".into()))
-    }, &write_opts())?;
+    let saved = write_project_to_bytes(
+        doc,
+        cache,
+        APP_VERSION,
+        |_| Err(ProjectError::Io("no custom png in golden minors".into())),
+        &write_opts(),
+    )?;
     Ok(saved.zip_bytes)
 }
 
