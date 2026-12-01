@@ -55,7 +55,12 @@ const args = [
 ];
 
 if (mode === 'build') {
-  if (plat === 'darwin') args.push('--target', 'universal-apple-darwin');
+  // Don't double-add when CI/release already passes --target (tauri-action
+  // also uses that flag to find universal artifacts).
+  const hasTarget = extra.some((a, i) => a === '--target' || (i > 0 && extra[i - 1] === '--target') || a.startsWith('--target='));
+  if (plat === 'darwin' && !hasTarget) {
+    args.push('--target', 'universal-apple-darwin');
+  }
   if (channel === 'mas') args.push('--bundles', 'app');
   if (channel === 'msstore') args.push('--no-bundle');
 }
