@@ -99,7 +99,7 @@ jobs:
             echo "SIGNING_MODE=apple" >> "$GITHUB_ENV"
             echo "Imported Apple Developer identity: $CERT_ID"
           else
-            echo "No APPLE_CERTIFICATE — creating self-signed identity L'eco non di Bergamo"
+            echo "No APPLE_CERTIFICATE — creating self-signed identity vasdas"
             chmod +x scripts/macos-self-sign-cert.sh
             KEYCHAIN_PASSWORD="$KEYCHAIN_PASSWORD" bash scripts/macos-self-sign-cert.sh
           fi
@@ -128,7 +128,7 @@ jobs:
 
             **Channel:** ${{ steps.meta.outputs.channel }}
             **Platforms:** macOS (DMG) · Windows (NSIS, when windows job succeeds)
-            **Code signing:** self-signed as **L'eco non di Bergamo** (not Apple Developer ID)
+            **Code signing:** self-signed as **vasdas** (not Apple Developer ID)
 
             ### Install (macOS)
             1. Download the `.dmg` from Assets and drag **Dither Yuki** to Applications.

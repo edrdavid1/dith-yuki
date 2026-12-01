@@ -44,3 +44,57 @@ jobs:
           cargo test -p engine-color --lib
           palette::tests::srgb_to_linear_lut_matches_reference_all_u8
           --release
+
+  # Phase 6: cargo-fuzz soak (10 minutes per target). Seed corpora live under
+  # fuzz/corpus/<target>/; mutated corpus is cached between nightly runs.
+  fuzz:
+    name: cargo-fuzz (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - fuzz_open_dyproj
+          - fuzz_open_dyuki
+          - fuzz_manifest
+          - fuzz_png_limits
+          - fuzz_migrate
+          - fuzz_soft_proof_icc
+          - fuzz_palette_hex
+          - fuzz_palette_pal
+          - fuzz_journal_state
+          - fuzz_ed_wrap_padding
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: llvm-tools-preview
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+
+      - name: Cache fuzz corpus
+        uses: actions/cache@v4
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: |
+            fuzz-corpus-${{ matrix.target }}-
+
+      - name: Run ${{ matrix.target }} (10 min)
+        working-directory: fuzz
+        run: >
+          cargo fuzz run ${{ matrix.target }} --
+          -max_total_time=600
+          -timeout=30
+
+      - name: Upload crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crash-${{ matrix.target }}-${{ github.run_id }}
+          path: |
+            fuzz/artifacts/${{ matrix.target }}
+            fuzz/corpus/${{ matrix.target }}
+          if-no-files-found: ignore

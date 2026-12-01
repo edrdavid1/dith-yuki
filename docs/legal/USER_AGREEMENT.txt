@@ -1,8 +1,8 @@
 DITHER YUKI — END USER LICENSE AGREEMENT
 
-Last updated: 17 November 2026
+Last updated: November 26, 2026
 
-This End User License Agreement ("Agreement") is between you and David Murashka, an independent developer operating under the name "L'eco non di Bergamo" ("we", "us"), and governs your use of the Dither Yuki application ("the Software"), including beta versions.
+This End User License Agreement ("Agreement") is between you and vasdas, registration number 304949424, Vilnius, Lithuania ("we", "us"), and governs your use of the Dither Yuki application ("the Software").
 
 1. ACCEPTANCE
 
@@ -12,15 +12,13 @@ By downloading, installing, or using the Software, you agree to this Agreement. 
 
 Subject to this Agreement, we grant you a personal, non-exclusive, non-transferable, revocable license to install and use the Software on devices you own or control, for both personal and commercial use.
 
-The source code of the Software, where made available, is licensed separately under the L'eco non di Bergamo Software License (see LICENSE file). This Agreement governs your use of the compiled application.
+The source code of the Software, where made available, is licensed separately under the vasdas Software License (see LICENSE file). This Agreement governs your use of the compiled application.
 
 You are fully authorized to use the Software to create commercial products. However, you are strictly prohibited from selling, renting, repackaging, or monetizing the Software itself or its underlying source code.
 
-Copies obtained from the Mac App Store or the Microsoft Store are sold by that store. Payment, tax, and refunds for those copies are handled by the store under its own terms. The license to use the Software remains with David Murashka, operating as L'eco non di Bergamo. Store copies do not use a license key and do not include the in-app GitHub updater. The price paid to the store is the license for that copy.
+3. BACKUPS AND CHANGES
 
-3. BETA SOFTWARE
-
-The Software is provided as a beta version for evaluation and testing. It may still contain bugs, incomplete features, and may crash, lose data, or behave unpredictably. You should not rely on the Software for critical or production work without independent backups, and you are strongly encouraged to save your work frequently. Features, file formats, and this Agreement may change between this beta and any future release, without obligation to maintain compatibility.
+You are responsible for keeping backups of the files you create or edit with the Software. The Software includes crash recovery, but it does not replace backups. Features, file formats, and this Agreement may change between versions. Where we publish pre-release (test) builds, they are provided for testing purposes and may be unstable.
 
 4. NO WARRANTY
 
@@ -38,7 +36,7 @@ You retain all rights, copyright, and ownership to images, projects, media, and 
 
 Sprites, textures and other images you create with Dither Yuki may be used in commercial games and products without restriction or royalties.
 
-We respect your privacy. The Software does not collect usage analytics.
+We respect your privacy. The Software operates locally. We do not access, collect, transmit, or store your files, project data, or personal usage analytics (telemetry) unless you explicitly opt-in to use a specific feature that requires it (e.g., submitting a voluntary bug report or feedback). The direct-download version checks GitHub Releases for application updates.
 
 Copies from the Mac App Store and the Microsoft Store do not send files, project data, or bug reports. Those copies have no network client for that purpose. A link you choose to open, such as the project website, is handed to your browser.
 
@@ -50,12 +48,16 @@ If you provide feedback, bug reports, or suggestions about the Software, you gra
 
 8. TERMINATION
 
-This Agreement is effective until terminated. We may terminate your license if you violate this Agreement. Upon termination, you must stop using the Software. As this includes beta builds, we may also discontinue access to these beta versions at any time, with or without notice, as they are provided for testing purposes only.
+This Agreement is effective until terminated. We may terminate your license if you violate this Agreement. Upon termination, you must stop using the Software. We may also discontinue access to pre-release (test) builds, if any are published, at any time, with or without notice.
 
-9. CHANGES TO THIS AGREEMENT
+9. APP STORE VERSIONS
+
+If you obtain the Software through the Mac App Store or the Microsoft Store, the terms of that store also apply to your use of the Software. If they conflict with this Agreement, the store's terms prevail to the extent required by the store's rules.
+
+10. CHANGES TO THIS AGREEMENT
 
 We may update this Agreement from time to time. Continued use of the Software after changes take effect constitutes acceptance of the updated Agreement.
 
-10. GOVERNING LAW
+11. GOVERNING LAW
 
 This Agreement is governed by the laws of the Republic of Lithuania, without regard to its conflict of law principles, unless overriding mandatory consumer protection laws in your country of residence dictate otherwise.

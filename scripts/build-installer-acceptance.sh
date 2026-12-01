@@ -2,7 +2,7 @@
 # Build the NSIS license-page text: EULA + software license.
 # Sources of truth:
 #   docs/legal/USER_AGREEMENT.txt  — end-user agreement (edit this)
-#   LICENSE                       — L'eco non di Bergamo Software License (edit that)
+#   LICENSE                       — vasdas Software License (edit that)
 # Output (do not hand-edit):
 #   docs/legal/INSTALLER_ACCEPTANCE.txt
 set -euo pipefail

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Create a self-signed macOS code-signing identity (no Apple Developer Program).
-# Publisher: L'eco non di Bergamo
+# Publisher: vasdas
 #
 # Env in:
 #   RUNNER_TEMP / TMPDIR  — work directory
@@ -10,7 +10,7 @@
 #   SIGNING_MODE=self
 set -euo pipefail
 
-CERT_CN="L'eco non di Bergamo"
+CERT_CN="vasdas"
 WORK="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/dither-selfsign-$$"
 KEYCHAIN_PASSWORD="${KEYCHAIN_PASSWORD:-dither-yuki-ci-keychain}"
 KEYCHAIN="${WORK}/build.keychain"
@@ -18,7 +18,6 @@ P12_PASS="dither-yuki-selfsign"
 
 mkdir -p "$WORK"
 
-# Double-quote CN so the apostrophe in L'eco is literal (openssl config).
 cat > "$WORK/codesign.conf" <<'EOF'
 [req]
 distinguished_name = dn
@@ -26,10 +25,10 @@ x509_extensions = v3_req
 prompt = no
 
 [dn]
-CN = "L'eco non di Bergamo"
-O = "L'eco non di Bergamo"
+CN = vasdas
+O = vasdas
 OU = Software
-C = IT
+C = LT
 
 [v3_req]
 basicConstraints = critical,CA:FALSE
