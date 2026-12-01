@@ -103,7 +103,7 @@ fn mutated_dyuki_never_panics() {
 fn mutated_manifest_json_never_panics() {
     let seeds: &[&[u8]] = &[
         br#"{"format_version":1,"kind":"dyproj"}"#,
-        br#"{"format_version":1,"kind":"dyuki","app_version_min":"0.1.0","name":"x","created_at":"t"}"#,
+        br#"{"format_version":1,"kind":"dyuki","name":"x","created_at":"t"}"#,
         br#"{}"#,
         br#"[]"#,
         br#"null"#,

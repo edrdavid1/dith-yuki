@@ -67,12 +67,18 @@ export default function SoftProofControls({
       setProofProfiles(profiles);
       setLoadError(profiles.length === 0 ? 'No ICC profiles available' : null);
       const missing =
-        cfg.enabled &&
-        cfg.profile_id &&
-        !profiles.some((p) => p.id === cfg.profile_id);
+        Boolean(cfg.profile_id) && !profiles.some((p) => p.id === cfg.profile_id);
       if (missing) {
-        const name = cfg.profile_display_name || cfg.profile_id;
-        setMissingProfileToast(`Profile ${name} not found — import`);
+        const name = cfg.profile_display_name?.trim() || 'CMYK profile';
+        const id = cfg.profile_id;
+        const short = id.startsWith('import:')
+          ? id.slice('import:'.length, 'import:'.length + 8)
+          : id.startsWith('builtin:')
+            ? id.slice('builtin:'.length)
+            : id.slice(0, 12);
+        setMissingProfileToast(
+          `Soft proof is off — «${name}» (${short}) is not on this device. Import the ICC to re-enable.`,
+        );
       } else {
         setMissingProfileToast(null);
       }

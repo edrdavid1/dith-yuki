@@ -5,7 +5,7 @@
 //! - [`limits`] — archive resource ceilings
 //! - [`assets`] — threshold-map / cube-LUT content hashing, embed paths, synthetic materialize
 //! - [`migrate`] — per-kind `format_version` gates (`dyproj` vs `dyuki`)
-//! - [`pattern`] — `.dyuki` pack/unpack (placeholders, app_version_min)
+//! - [`pattern`] — `.dyuki` pack/unpack (placeholders; legacy `app_version_min` ignored)
 
 pub mod archive;
 pub mod assets;
@@ -23,6 +23,7 @@ pub mod sanitize;
 pub mod secure_json;
 pub mod secure_zip;
 pub mod share;
+pub mod size_gate;
 pub mod thumbnail;
 
 pub use archive::{
@@ -49,19 +50,24 @@ pub use journal_state::{
     layer_blob_filename, threshold_blob_filename, validate_journal_state, JournalBlobRef,
     JournalStateFile, JOURNAL_STATE_MAGIC, JOURNAL_STATE_VERSION,
 };
-pub use limits::ArchiveLimits;
+pub use limits::{
+    png_body_decode_count, reset_png_body_decode_count, ArchiveLimits, ABS_MAX_DOCUMENT_DIMENSION,
+    MAX_DOCUMENT_PNG_PIXELS, MAX_EXT_TOTAL_BYTES, MAX_FILTERS_PER_LAYER, MAX_LAYERS,
+    MAX_PALETTE_COLORS, MAX_PALETTES, MIN_DOCUMENT_DIMENSION, SOFT_SIZE_WARN_BYTES,
+};
 pub use manifest::{
     build_dyproj_manifest_json, build_dyuki_manifest_json, build_manifest_files, check_open_gate,
+    OpenGateOutcome, ReadOnlyReason,
     normalize_manifest_value, verify_manifest_files, FileIntegrity, GeneratorInfo,
     ManifestDocumentInfo, ManifestFiles, NormalizedManifest,
 };
 pub use migrate::{
     check_format_version, migrate_dyproj, migrate_dyuki, ArchiveKind, Manifest, ProjectError,
-    SOFT_SIZE_WARN_BYTES, SUPPORTED_DYPROJ_VERSION, SUPPORTED_DYUKI_VERSION,
+    SUPPORTED_DYPROJ_VERSION, SUPPORTED_DYUKI_VERSION,
 };
 pub use pattern::{
-    check_app_version_min, export_pattern_from_document, import_pattern_into_document,
-    min_app_version_for_filters, pack_pattern_to_bytes, peek_pattern_manifest,
+    export_pattern_from_document, import_pattern_into_document, pack_pattern_to_bytes,
+    peek_pattern_manifest,
     unpack_pattern_from_bytes, write_pattern_to_path, ImportPatternResult, PalettePayload,
     PatternExportMeta, PatternFilterFile, PatternManifest, UnpackedPattern,
 };
@@ -74,9 +80,11 @@ pub use pixels::{
 };
 pub use project::{
     collect_cube_lut_embeds, collect_custom_png_embeds, open_project_from_bytes,
-    open_project_from_path, read_cube_file, read_png_file, save_project_to_bytes,
-    save_project_to_path, OpenProjectResult, SaveProjectResult,
+    open_project_from_bytes_with_limits, open_project_from_path, peek_dyproj_dimensions,
+    read_cube_file, read_png_file, save_project_to_bytes, save_project_to_path, OpenProjectResult,
+    SaveProjectResult,
 };
+pub use size_gate::{validate_document_size, DocumentSizeGate};
 pub use sanitize::{sanitize_display_string, sanitize_display_string_or, sanitize_filename};
 pub use secure_json::{parse_value as parse_json_value, SecureJsonError, MAX_JSON_DEPTH};
 pub use secure_zip::{ExpectedKind, SecureZipArchive, SecureZipError};

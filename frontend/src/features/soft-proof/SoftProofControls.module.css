@@ -81,8 +81,8 @@
   color: var(--color-black);
   opacity: 1;
   white-space: normal;
-  -webkit-text-stroke: 0;
-  paint-order: normal;
+  /* -webkit-text-stroke: 0; */
+  /* paint-order: normal; */
 }
 
 .sp-bpc-row span {

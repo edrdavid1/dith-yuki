@@ -37,10 +37,10 @@ index cb42dda..d9429e8 100644
          if (this._model.isEnableEdgeDock() && this._parent === undefined) {
              // _root row
 diff --git a/node_modules/flexlayout-react/lib/view/FloatingWindow.js b/node_modules/flexlayout-react/lib/view/FloatingWindow.js
-index 20229c2..67cf66e 100644
+index 20229c2..0904cc8 100644
 --- a/node_modules/flexlayout-react/lib/view/FloatingWindow.js
 +++ b/node_modules/flexlayout-react/lib/view/FloatingWindow.js
-@@ -1,123 +1,249 @@
+@@ -1,123 +1,250 @@
 +/**
 + * Patched FlexLayout FloatingWindow for Tauri / WKWebView (CommonJS).
 + * Applied via patch-package (patches/flexlayout-react+0.7.15.patch). Source kept
@@ -127,10 +127,11 @@ index 20229c2..67cf66e 100644
 +  base.id = "flex-popout-base";
 +  base.textContent = [
 +    "@font-face{font-family:'GranaPadano';src:url('" +
-+      new URL("/fonts/GranaPadano.ttf", window.location.origin).href +
-+      "') format('truetype');font-weight:100 900;font-style:normal;font-display:swap;}",
++      new URL("/fonts/GranaPadano-Medium.otf", window.location.origin).href +
++      "') format('opentype');font-weight:100 900;font-style:normal;font-display:swap;}",
 +    "html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;background:#CDCDCD;",
-+    "font-family:'GranaPadano','Geneva',sans-serif;font-size:12px;color:#000;font-weight:800;}",
++    "font-family:'GranaPadano','Geneva',sans-serif;font-size:12px;color:#000;font-weight:500;",
++    "font-synthesis:none;-webkit-text-stroke:0;paint-order:normal;}",
 +    ":root{--color-gray:#CDCDCD;--color-dark-gray:#999;--color-black:#000;--color-white:#FFF;",
 +    "--color-primary:#8181FF;--bg-window:var(--color-gray);--bg-titlebar:var(--color-gray);",
 +    "--bg-input:var(--color-white);--bg-slider-track:var(--color-dark-gray);",

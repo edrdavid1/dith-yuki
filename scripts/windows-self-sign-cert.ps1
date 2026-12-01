@@ -1,5 +1,5 @@
 # Create / use a self-signed Authenticode certificate for Windows alpha (T1).
-# Publisher: L'eco non di Bergamo
+# Publisher: vasdas
 #
 # Usage:
 #   pwsh scripts/windows-self-sign-cert.ps1
@@ -14,8 +14,8 @@
 
 param(
   [string]$SignPath = "",
-  [string]$Subject = "CN=L'eco non di Bergamo, O=L'eco non di Bergamo, C=IT",
-  [string]$FriendlyName = "L'eco non di Bergamo",
+  [string]$Subject = "CN=vasdas, O=vasdas, C=LT",
+  [string]$FriendlyName = "vasdas",
   [switch]$Timestamp
 )
 
@@ -23,7 +23,7 @@ $ErrorActionPreference = "Stop"
 
 function Get-OrCreateCert {
   $existing = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert -ErrorAction SilentlyContinue |
-    Where-Object { $_.Subject -like "*L'eco non di Bergamo*" -and $_.NotAfter -gt (Get-Date) } |
+    Where-Object { $_.Subject -like "*vasdas*" -and $_.NotAfter -gt (Get-Date) } |
     Select-Object -First 1
   if ($existing) {
     Write-Host "Reusing cert: $($existing.Thumbprint) ($($existing.Subject))"

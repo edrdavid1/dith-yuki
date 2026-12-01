@@ -6,7 +6,8 @@
 .flexlayout__layout {
   --font-family: 'GranaPadano', 'Geneva', sans-serif;
   --font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   --color-text: var(--text-color, #000);
   --color-background: var(--bg-window, #CDCDCD);
   --color-base: var(--bg-window, #CDCDCD);

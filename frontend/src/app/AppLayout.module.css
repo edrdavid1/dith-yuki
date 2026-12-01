@@ -182,7 +182,8 @@
 .sidebar-collapsed-btn-collapse {
   margin-top: auto;
   font-size: 18px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
   border: none;
 }
@@ -201,7 +202,8 @@
   border: none;
   cursor: pointer;
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
   z-index: 10;
 }

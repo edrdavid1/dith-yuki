@@ -221,6 +221,53 @@ impl SecureZipArchive {
         Ok(())
     }
 
+    /// Read at most `max_bytes` from an allowlisted entry (still counts toward budgets).
+    ///
+    /// Used to peek PNG IHDR without decompressing a multi-GiB payload into a Vec.
+    pub fn read_entry_prefix(
+        &mut self,
+        name: &str,
+        max_bytes: usize,
+    ) -> Result<Vec<u8>, SecureZipError> {
+        let canonical = self
+            .by_lower
+            .get(&name.to_ascii_lowercase())
+            .cloned()
+            .ok_or_else(|| SecureZipError::EntryNotFound(name.to_string()))?;
+        if !self.allowed_names.contains(&canonical) {
+            return Err(SecureZipError::EntryNotFound(name.to_string()));
+        }
+
+        let entry_limit = self.limits.max_uncompressed_for_entry(&canonical);
+        let mut file = self
+            .inner
+            .by_name(&canonical)
+            .map_err(|_| SecureZipError::EntryNotFound(canonical.clone()))?;
+
+        let declared = file.size();
+        if declared > entry_limit {
+            return Err(SecureZipError::EntryTooLarge {
+                name: canonical,
+                read: declared,
+                limit: entry_limit,
+            });
+        }
+
+        let remaining_total = self
+            .limits
+            .max_total_uncompressed
+            .saturating_sub(self.total_read);
+        let budget = entry_limit.min(remaining_total).min(max_bytes as u64);
+        let mut limited = LimitedReader::new(&mut file, budget);
+        let mut buf = vec![0u8; budget as usize];
+        let n = limited
+            .read(&mut buf)
+            .map_err(|e| SecureZipError::InvalidArchive(format!("{canonical}: {e}")))?;
+        buf.truncate(n);
+        self.total_read = self.total_read.saturating_add(n as u64);
+        Ok(buf)
+    }
+
     /// Read an allowlisted entry with decompression budgets.
     pub fn read_entry(&mut self, name: &str) -> Result<Vec<u8>, SecureZipError> {
         let canonical = self
@@ -319,6 +366,18 @@ impl SecureZipArchive {
             .filter(|n| n.starts_with("ext/"))
             .cloned()
             .collect()
+    }
+
+    /// `layers/*.png` entry names (sorted) for IHDR peeks.
+    pub fn layer_png_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .allowed_names
+            .iter()
+            .filter(|n| n.starts_with("layers/") && n.ends_with(".png"))
+            .cloned()
+            .collect();
+        names.sort();
+        names
     }
 }
 

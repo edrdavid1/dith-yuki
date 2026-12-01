@@ -268,7 +268,8 @@
   box-sizing: border-box;
   font-family: var(--font-family);
   font-size: 16px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   line-height: 1;
   color: var(--color-gray);
   cursor: pointer;
@@ -276,7 +277,8 @@
 }
 
 .lp-list-add-label {
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
 }
 
 .lp-list-add-icon {

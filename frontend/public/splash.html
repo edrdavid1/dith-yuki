@@ -5,9 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dither Yuki</title>
 <style>
+  /* Previous TTF + synthetic weight range:
   @font-face {
     font-family: 'GranaPadano';
     src: url('/fonts/GranaPadano.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  */
+  @font-face {
+    font-family: 'GranaPadano';
+    src: url('/fonts/GranaPadano-Medium.otf') format('opentype');
     font-weight: 100 900;
     font-style: normal;
     font-display: swap;
@@ -79,7 +88,8 @@
   .splash-title {
     margin: 0;
     font-size: 43px;
-    font-weight: 700;
+    /* font-weight: 700; */
+    font-weight: 500;
     letter-spacing: 0.02em;
     line-height: 1;
   }
@@ -106,13 +116,25 @@
       <div class="splash-meta">
         <span>2026</span>
         <span>vasdas</span>
-        <span>v 1.0</span>
+        <span id="app-version"></span>
       </div>
     </div>
   </div>
   <script>
-    /* Kept so Rust boot_stage eval stays harmless. */
+    /* Kept so Rust boot_stage / setAppVersion eval stays harmless. */
     window.setStage = function () {};
+    window.setAppVersion = function (version) {
+      if (typeof version === 'string' && version) {
+        window.__APP_VERSION__ = version;
+      }
+      var el = document.getElementById('app-version');
+      if (el && window.__APP_VERSION__) {
+        el.textContent = 'v ' + window.__APP_VERSION__;
+      }
+    };
+    if (window.__APP_VERSION__) {
+      window.setAppVersion(window.__APP_VERSION__);
+    }
   </script>
 </body>
 </html>

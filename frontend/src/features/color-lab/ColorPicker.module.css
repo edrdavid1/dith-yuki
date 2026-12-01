@@ -128,7 +128,8 @@
 .color-picker-hash {
   font-family: var(--font-family);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
 }
 
@@ -141,7 +142,8 @@
   box-shadow: var(--shadow-field);
   font-family: var(--font-family);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--text-color);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -171,7 +173,8 @@
   border: var(--border);
   font-family: var(--font-family);
   font-size: 13px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   cursor: pointer;
   background: var(--color-gray);
   color: var(--text-color);

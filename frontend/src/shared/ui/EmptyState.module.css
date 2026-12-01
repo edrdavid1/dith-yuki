@@ -37,7 +37,8 @@
 .welcome-action {
   font-family: var(--font-family);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--color-black);
   background: var(--color-gray);
   border: none;
@@ -63,7 +64,8 @@
   justify-content: center;
   font-family: var(--font-family);
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: #e8e8e8;
 }
 
@@ -99,7 +101,8 @@
   line-height: 12px;
   font-size: 14px;
   font-family: var(--font-family);
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: #e8e8e8;
   cursor: pointer;
   user-select: none;
@@ -162,7 +165,8 @@
 
 .welcome-recent-name {
   font-size: 14px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: #f2f2f2;
   overflow: hidden;
   text-overflow: ellipsis;

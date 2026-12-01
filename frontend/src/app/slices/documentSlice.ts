@@ -39,6 +39,11 @@ export interface DocumentState {
   dirty: boolean;
   /** Bumps when the raster source is replaced while `docId` stays 1. */
   documentEpoch: number;
+  /** Phase 2: open ran a format migration — confirm before overwrite Save. */
+  formatMigrated: boolean;
+  /** Phase 2: opened read-only (newer required features / minor). */
+  formatReadOnly: boolean;
+  formatReadOnlyReason: string | null;
 }
 
 function pushNotification(state: DocumentState, message: string) {
@@ -62,6 +67,9 @@ const initialState: DocumentState = {
   sourcePath: null,
   dirty: false,
   documentEpoch: 0,
+  formatMigrated: false,
+  formatReadOnly: false,
+  formatReadOnlyReason: null,
 };
 
 /** Runtime DocumentId from IPC — number, numeric string, or newtype object. */
@@ -174,6 +182,11 @@ export const openProject = createAsyncThunk(
         height: response.height,
         layerId: 1,
         projectPath: response.path,
+        formatMigrated: Boolean(response.migrated),
+        formatReadOnly: Boolean(response.read_only),
+        formatReadOnlyReason: response.read_only_reason ?? null,
+        sizeWarning: Boolean(response.size_warning),
+        softProofMissing: response.soft_proof_missing ?? null,
       };
     } catch (err) {
       logIpcError('document.openProject', err);
@@ -288,6 +301,9 @@ const documentSlice = createSlice({
             | 'sourcePath'
             | 'dirty'
             | 'documentEpoch'
+            | 'formatMigrated'
+            | 'formatReadOnly'
+            | 'formatReadOnlyReason'
           >
         >
       >
@@ -339,6 +355,9 @@ const documentSlice = createSlice({
         state.sourcePath = action.meta.arg;
         state.dirty = false;
         state.documentEpoch += 1;
+        state.formatMigrated = false;
+        state.formatReadOnly = false;
+        state.formatReadOnlyReason = null;
         state.error = null;
       })
       .addCase(openImage.rejected, (state, action) => {
@@ -362,6 +381,9 @@ const documentSlice = createSlice({
         state.sourcePath = null;
         state.dirty = false;
         state.documentEpoch += 1;
+        state.formatMigrated = false;
+        state.formatReadOnly = false;
+        state.formatReadOnlyReason = null;
         state.error = null;
       })
       .addCase(createDocument.rejected, (state, action) => {
@@ -413,7 +435,25 @@ const documentSlice = createSlice({
         state.sourcePath = null;
         state.dirty = false;
         state.documentEpoch += 1;
+        state.formatMigrated = action.payload.formatMigrated;
+        state.formatReadOnly = action.payload.formatReadOnly;
+        state.formatReadOnlyReason = action.payload.formatReadOnlyReason;
         state.error = null;
+        if (action.payload.formatReadOnly && action.payload.formatReadOnlyReason) {
+          pushNotification(state, action.payload.formatReadOnlyReason);
+        } else if (action.payload.formatMigrated) {
+          pushNotification(
+            state,
+            'This file was created in an older format. Saving will ask before overwriting.'
+          );
+        } else if (action.payload.softProofMissing) {
+          pushNotification(state, action.payload.softProofMissing);
+        } else if (action.payload.sizeWarning) {
+          pushNotification(
+            state,
+            'Large project — uncompressed layers exceed 256 MB. Keep other apps light if the machine feels slow.'
+          );
+        }
       })
       .addCase(openProject.rejected, (state, action) => {
         state.loading = false;
@@ -428,6 +468,7 @@ const documentSlice = createSlice({
         pushNotification(state, action.payload.notification);
         state.projectPath = action.payload.projectPath;
         state.dirty = false;
+        state.formatMigrated = false;
         state.error = null;
       })
       .addCase(saveProject.rejected, (state, action) => {
@@ -444,6 +485,7 @@ const documentSlice = createSlice({
         pushNotification(state, action.payload.notification);
         state.projectPath = action.payload.projectPath;
         state.dirty = false;
+        state.formatMigrated = false;
         state.error = null;
       })
       .addCase(saveProjectAs.rejected, (state, action) => {

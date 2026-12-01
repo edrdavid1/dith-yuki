@@ -6,7 +6,7 @@
 
 <p align="center">
   Desktop studio for dithering, palettes, and layered pixel-art images.<br />
-  Public <strong>beta</strong> · macOS &amp; Windows
+  macOS &amp; Windows · app <strong>3.0.0</strong> · project format <strong>1.x</strong>
 </p>
 
 <p align="center">
@@ -28,41 +28,42 @@ A focused **dither / palette studio** — not a paint app, not a print pipeline.
 - Palette quantization with Color Lab (Oklab, ramps, harmony, import ASE / GPL / …)
 - Palette dither modes: Strict, Guided, Mixed, Simple
 - Non-destructive layers, blend modes, undo / redo
-- Projects (`.dyproj`) and shareable patterns (`.dyuki`)
+- Projects (`.dyproj`) and shareable patterns (`.dyuki`) — see [docs/FILE_TYPES.md](./docs/FILE_TYPES.md)
+- Soft proof (display ICC simulation) and CMYK TIFF print export — **imported ICC only**; no bundled FOGRA/PSO profiles, not a PDF/X press pipeline
 - Dockable panels (Layers, Effect, Color Lab, Preview)
 - Finder / Explorer thumbnails and preview pane for project files
 - macOS slider tactile feedback (Preferences toggle)
-- In-app updates from GitHub Releases (from 0.2.0; current channel **2.0.x-beta**)
+- In-app updates from GitHub Releases (direct channel)
 
 Tile-based preview keeps large documents responsive.
 
-### Beta scope
+### Scope
 
-No paint tools and no video. Linux is not a supported platform. Soft proof (display ICC) and CMYK TIFF print export are in the beta; they are not a PDF/X press pipeline, and there are no bundled FOGRA/PSO profiles. Batch export is in the File menu.
+No paint tools and no video. Linux is not a supported platform. Batch export is in the File menu.
 
 **UI:** Layers, Effect, Color Lab, and Preview use FlexLayout docking; Preferences remains a dialog.
+
+**Soft proof:** Enable in Preview / Color Lab after importing an ICC. Profiles are stored in app data (`icc/{sha256}.icc`), referenced from the project as `import:{sha256}`. Missing profiles never fail open — soft proof turns off until you re-import.
 
 **Performance (honest):**
 - GPU auto-dispatch accelerates warm-viewport pattern dithering, GPU-eligible grade and spatial effects, and some palette modes. Exact error diffusion (Floyd–Steinberg and siblings) stays on CPU and fills from the document origin. Approximate GPU families `blocked_fs` and `blue_noise` are separate and on by default (see [docs/adr/gpu-dither-families.md](./docs/adr/gpu-dither-families.md)).
 - Riemersma, ASCII, and similar full-document algorithms do not progressive-tile the preview. The full “Rendering…” overlay is only before the first preview frame; later passes use the recomputing chip.
 - An adaptive RAM tile-cache budget is in the build; it is **not** proven as a 4K/8K fix yet (diagnostics incomplete).
 
-**Platforms:** macOS is the primary QA surface. Windows ships and is usable, but newer and less battle-tested — please file bugs. Beta DMGs are self-signed (Gatekeeper → Open Anyway) unless Apple Developer ID notarization secrets are present in CI.
+**Platforms:** macOS is the primary QA surface. Windows ships and is usable. Direct DMGs may be self-signed (Gatekeeper → Open Anyway) unless Apple Developer ID notarization secrets are present in CI. Store builds use Apple / Microsoft signing.
 
 ### Install
 
 1. Get the latest build from [Releases](https://github.com/edrdavid1/dith-yuki/releases/latest) (macOS DMG, Windows NSIS) or the [website](https://ditheryuki.com/).
-2. After **0.2.0**, use **Help → Check for Updates** (Minisign-verified). Current releases are **2.0.x-beta**.
+2. Direct builds: **Help → Check for Updates** (Minisign-verified).
 
-#### macOS Gatekeeper
-
-Beta DMGs are **self-signed** as **L'eco non di Bergamo** (not Apple Developer ID):
+#### macOS Gatekeeper (direct / self-signed)
 
 1. Install from the DMG, then **double-click** the app once (macOS blocks it).
 2. **System Settings → Privacy & Security** → scroll down → **Open Anyway**.
 3. Confirm **Open**.
 
-When Developer ID notarization is wired in CI, this step goes away.
+Mac App Store builds do not need this step.
 
 ### Feedback
 
@@ -73,7 +74,7 @@ Use Help → **Report a bug** in the app (Web3Forms email; version/OS prefilled)
 
 ## For developers
 
-Built with **Rust** (Tauri 2) and **React**. Source is under the L'eco non di Bergamo Software License — see [LICENSE](./LICENSE). The desktop app is governed by [docs/legal/USER_AGREEMENT.txt](./docs/legal/USER_AGREEMENT.txt).
+Built with **Rust** (Tauri 2) and **React**. Source is under the vasdas Software License — see [LICENSE](./LICENSE). The desktop app is governed by [docs/legal/USER_AGREEMENT.txt](./docs/legal/USER_AGREEMENT.txt).
 
 Sprites, textures and other images you create with Dither Yuki may be used in commercial games and products without restriction or royalties.
 
@@ -122,4 +123,4 @@ Start with [docs/README.md](./docs/README.md) (index). Day-to-day: [Dev setup](.
 
 ---
 
-Copyright © 2026 L'eco non di Bergamo.
+Copyright © 2026 vasdas.

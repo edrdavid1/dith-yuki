@@ -21,7 +21,10 @@ Implements `.local-doc/SPEC_dither_previews_full.md`. Decisions:
 Release embedding:
 
 - macOS: Preview + Thumbnail `.appex` → Finder content thumbnails; Space uses Preview.
-- Windows: `dither_shell.dll` + NSIS ShellEx → Explorer thumbnails and the preview pane.
+- Windows (NSIS / direct): `dither_shell.dll` + NSIS ShellEx → Explorer thumbnails and the preview pane.
+- Windows (**MSIX / Store**): file type associations + icons ship in the package.
+  Shell thumbnail handlers are **not assumed** for MSIX — verify on a Partner
+  Center build; if registration is blocked, ship icons only and keep this note.
 
 ## ABI
 

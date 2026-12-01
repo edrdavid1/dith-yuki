@@ -15,6 +15,7 @@ mod dither_profile_host;
 mod dock_affinity;
 mod document_session;
 mod ed_progress;
+mod export_job;
 mod file_bookmarks;
 mod file_log;
 mod flex_popout_lifecycle;
@@ -143,8 +144,22 @@ fn main() {
         ram.source,
         ram.total_system_ram / (1024 * 1024)
     );
+    let doc_limits = memory_budget::resolve_document_limits();
+    eprintln!(
+        "[document] max_dimension={} source={:?} total_system_ram_mib={}",
+        doc_limits.max_dimension,
+        doc_limits.source,
+        doc_limits.total_system_ram / (1024 * 1024)
+    );
+    log::info!(
+        "document: max_dimension={} source={:?} total_system_ram_mib={}",
+        doc_limits.max_dimension,
+        doc_limits.source,
+        doc_limits.total_system_ram / (1024 * 1024)
+    );
     let mut app_state = AppState::empty_process(gpu, ram.bytes, dock_affinity_enabled);
     app_state.ram_budget_source = ram.source;
+    app_state.document_size_limits = doc_limits;
 
     // Wrap in Arc for sharing between Tauri state and worker threads
     let state = Arc::new(app_state);
@@ -262,6 +277,7 @@ fn main() {
 
             // Photoshop-style splash owns cold-start feedback (no manual Dock bounce).
             splash::start_watchdog(app.handle());
+            splash::inject_app_version(app.handle());
             splash::set_stage(app.handle(), "Starting…");
 
             // Deliver first-click events to every WKWebView even when its
@@ -590,6 +606,7 @@ fn main() {
             commands::is_release_build,
             commands::get_gpu_vram_status,
             commands::get_tile_cache_status,
+            commands::get_document_limits,
             crate::gpu_selftest_host::gpu_compute_capability,
             crate::gpu_selftest_host::rerun_gpu_selftest,
             // Palette commands
@@ -644,6 +661,14 @@ fn main() {
             commands::evaluate_workspace_hint,
             commands::resolve_workspace_hint,
             commands::note_tile_export,
+            // Gamedev context / seamless chips (F1)
+            commands::get_gamedev_context,
+            commands::set_gamedev_context,
+            commands::get_gamedev_chips,
+            commands::refresh_gamedev_chips,
+            commands::gamedev_chip_action,
+            commands::collect_gamedev_frame_set,
+            commands::apply_gamedev_frame_set,
             // DITHER_PROFILE (time-testing.md) — no-ops when env unset
             dither_profile_host::dither_profile_enabled,
             dither_profile_host::dither_profile_begin,

@@ -1,6 +1,6 @@
 {
   "productName": "Dither Yuki",
-  "version": "2.0.6-beta",
+  "version": "3.0.0",
   "identifier": "com.dither.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -59,8 +59,8 @@
       "app",
       "dmg"
     ],
-    "publisher": "L'eco non di Bergamo",
-    "copyright": "Copyright \u00a9 2026 David Murashka, operating as L'eco non di Bergamo",
+    "publisher": "vasdas",
+    "copyright": "Copyright \u00a9 2026 vasdas",
     "homepage": "https://github.com/edrdavid1/dith-yuki",
     "license": "LicenseRef-LNDBL-Software-1.0",
     "licenseFile": "../docs/legal/INSTALLER_ACCEPTANCE.txt",

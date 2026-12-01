@@ -71,7 +71,7 @@ npm run tauri signer generate -w ~/.tauri/dither.key
 | `APPLE_PASSWORD` | App-specific password |
 | `APPLE_TEAM_ID` | 10-character Team ID |
 
-When `APPLE_CERTIFICATE` is unset, CI creates a **self-signed** identity `L'eco non di Bergamo` (`scripts/macos-self-sign-cert.sh`) so Gatekeeper can offer **Open Anyway**. This is not Apple Developer ID / notarization.
+When `APPLE_CERTIFICATE` is unset, CI creates a **self-signed** identity `vasdas` (`scripts/macos-self-sign-cert.sh`) so Gatekeeper can offer **Open Anyway**. This is not Apple Developer ID / notarization.
 
 Full signing guide (macOS + Windows self-sign): [`SIGNING_ALPHA.md`](./SIGNING_ALPHA.md).
 
@@ -102,7 +102,7 @@ git push origin v1.0.0-beta
 2. **System Settings → Privacy & Security** → **Open Anyway**.
 3. Confirm **Open**.
 
-Self-signed as **L'eco non di Bergamo**. With Apple Developer secrets + notarization, this prompt goes away.
+Self-signed as **vasdas**. With Apple Developer secrets + notarization, this prompt goes away.
 
 ## Mac App Store
 
@@ -127,4 +127,4 @@ Enable Pages once: repo **Settings → Pages → Source: GitHub Actions**, then 
 
 ## License note for download pages
 
-Source is under the **L'eco non di Bergamo Software License** — see [LICENSE](../LICENSE) and [USER_AGREEMENT.txt](./legal/USER_AGREEMENT.txt) for the desktop app.
+Source is under the **vasdas Software License** — see [LICENSE](../LICENSE) and [USER_AGREEMENT.txt](./legal/USER_AGREEMENT.txt) for the desktop app.

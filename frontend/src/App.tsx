@@ -15,6 +15,7 @@ import { refreshDocument } from './app/slices/documentSlice';
 import { finishBoot } from './lib/boot';
 import { useLayoutContext } from './contexts/LayoutContext';
 import { welcomeBackgroundStyle } from './features/preview/welcomeBackground';
+import { ensureDocumentLimits } from './shared/documentLimits';
 
 type RecoveryGate =
   | { kind: 'scanning' }
@@ -31,6 +32,10 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [recoverError, setRecoverError] = useState<string | null>(null);
   const busyRef = useRef(false);
+
+  useEffect(() => {
+    void ensureDocumentLimits();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

@@ -1,8 +1,8 @@
 {
   "name": "dither",
-  "version": "2.0.6-beta",
+  "version": "3.0.0",
   "description": "Dither Yuki — tile-based dithering studio for pixel art, palettes, and layered images",
-  "author": "L'eco non di Bergamo",
+  "author": "vasdas",
   "license": "LicenseRef-LNDBL-Software-1.0",
   "homepage": "https://github.com/edrdavid1/dith-yuki",
   "repository": {
@@ -29,6 +29,7 @@
     "fresh": "npm run clean && npm run tauri:dev",
     "reset": "npm run clean:all && npm run setup",
     "lint:no-magic-doc1": "bash scripts/check-no-magic-doc1.sh",
+    "lint:no-active-session": "bash scripts/check-no-active-session-mutations.sh",
     "lint:installer-assets": "bash scripts/validate-installer-assets.sh",
     "release:verify": "bash scripts/verify-release-chain.sh"
   },

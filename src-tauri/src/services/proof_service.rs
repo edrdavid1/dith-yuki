@@ -198,17 +198,26 @@ impl ProofService {
     }
 
     /// If the configured profile is missing, disable proof (user re-enables after import).
+    ///
+    /// Never fails the load. Returns `true` when `enabled` was cleared so the
+    /// caller can surface [`SoftProofConfig::missing_profile_message`].
     pub fn sanitize_config(&self, cfg: &mut SoftProofConfig) -> bool {
         if cfg.profile_id.is_empty() || self.has_profile(&cfg.profile_id) {
             return false;
         }
         if cfg.profile_display_name.is_none() {
-            cfg.profile_display_name =
-                Some(SoftProofConfig::sanitize_display_name(&cfg.profile_id));
+            // Prefer a human label; fall back to short id, never the full hash alone.
+            let label = SoftProofConfig::short_profile_ref(&cfg.profile_id);
+            cfg.profile_display_name = Some(SoftProofConfig::sanitize_display_name(&label));
         }
         let changed = cfg.enabled;
         cfg.enabled = false;
         changed
+    }
+
+    /// Profile id is set but bytes are not in the local catalog.
+    pub fn profile_missing(&self, cfg: &SoftProofConfig) -> bool {
+        !cfg.profile_id.is_empty() && !self.has_profile(&cfg.profile_id)
     }
 
     pub fn transform_for(

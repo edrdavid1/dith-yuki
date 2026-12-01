@@ -239,7 +239,7 @@ export default function TileGenStressPanel({
         overflow: 'auto',
       }}
     >
-      <div style={{ fontWeight: 800, marginBottom: 6 }}>Стресс (DITHER_TRACE)</div>
+      <div style={{ /* fontWeight: 800, */ fontWeight: 500, marginBottom: 6 }}>Стресс (DITHER_TRACE)</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
         <label>
           path{' '}

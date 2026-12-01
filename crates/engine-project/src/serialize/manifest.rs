@@ -110,7 +110,7 @@ pub struct NormalizedManifest {
     pub name: Option<String>,
     pub description: Option<String>,
     pub author: Option<String>,
-    /// Ignored for compatibility gates (SPEC §5.1); retained for old files.
+    /// Legacy `.dyuki` field — **ignored** for gates; new writers omit it.
     pub app_version_min: Option<String>,
     /// Content integrity map; empty for legacy v1 without `files`.
     pub files: ManifestFiles,
@@ -258,13 +258,60 @@ pub fn normalize_manifest_value(value: Value) -> Result<NormalizedManifest, Proj
     })
 }
 
-/// SPEC §5.4 steps 3–5 (kind already checked by caller when expected is known).
-pub fn check_open_gate(manifest: &NormalizedManifest) -> Result<(), ProjectError> {
+/// Why a project was opened read-only (Phase 2 — same major, newer content).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReadOnlyReason {
+    /// `features_required` contains ids this build does not know.
+    UnknownRequiredFeatures(Vec<String>),
+    /// `min_reader` minor is above this build (major still matches).
+    NewerMinor {
+        required: FormatVersion,
+        supported: FormatVersion,
+    },
+}
+
+impl ReadOnlyReason {
+    pub fn user_message(&self) -> String {
+        match self {
+            Self::UnknownRequiredFeatures(ids) => format!(
+                "This file was created in a newer version (unknown features: {}). You can view and export PNG, but Save is disabled to avoid data loss.",
+                ids.join(", ")
+            ),
+            Self::NewerMinor {
+                required,
+                supported,
+            } => format!(
+                "This file was created in a newer version (needs format reader {required}+; this app supports up to {supported}). You can view and export PNG, but Save is disabled to avoid data loss."
+            ),
+        }
+    }
+}
+
+/// Soft outcome of the open gate when the file is still loadable.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct OpenGateOutcome {
+    pub read_only: Option<ReadOnlyReason>,
+}
+
+/// SPEC §5.4 steps 3–5 + Phase 2 read-only policy (kind already checked by caller).
+///
+/// - **Refuse** (no partial load): format major / `min_reader.major` above this app.
+/// - **Read-only**: same major, but unknown `features_required` and/or `min_reader`
+///   minor above support.
+pub fn check_open_gate(manifest: &NormalizedManifest) -> Result<OpenGateOutcome, ProjectError> {
     use crate::serialize::features::SUPPORTED_FORMAT;
 
-    // Full {major,minor} compare — a file with min_reader 1.1 must be refused by
-    // a 1.0-only build even when format major is still 1.
-    if manifest.min_reader > SUPPORTED_FORMAT {
+    if manifest.format_version > SUPPORTED_FORMAT_MAJOR
+        || manifest.format.major > SUPPORTED_FORMAT.major
+    {
+        return Err(ProjectError::UnsupportedVersion {
+            kind: manifest.kind.as_str().to_string(),
+            found: manifest.format.major.max(manifest.format_version),
+            supported: SUPPORTED_FORMAT_MAJOR,
+        });
+    }
+
+    if manifest.min_reader.major > SUPPORTED_FORMAT.major {
         return Err(ProjectError::NeedsNewerApp {
             required_format: manifest.min_reader.to_string(),
             hint: format!(
@@ -275,20 +322,18 @@ pub fn check_open_gate(manifest: &NormalizedManifest) -> Result<(), ProjectError
     }
 
     let unknown = unknown_required_features(&manifest.features_required);
-    if !unknown.is_empty() {
-        return Err(ProjectError::UnsupportedFeatures(unknown));
-    }
+    let read_only = if !unknown.is_empty() {
+        Some(ReadOnlyReason::UnknownRequiredFeatures(unknown))
+    } else if manifest.min_reader > SUPPORTED_FORMAT {
+        Some(ReadOnlyReason::NewerMinor {
+            required: manifest.min_reader,
+            supported: SUPPORTED_FORMAT,
+        })
+    } else {
+        None
+    };
 
-    // Still gate absurd future format_version for migrate ladder.
-    if manifest.format_version > SUPPORTED_FORMAT_MAJOR {
-        return Err(ProjectError::UnsupportedVersion {
-            kind: manifest.kind.as_str().to_string(),
-            found: manifest.format_version,
-            supported: SUPPORTED_FORMAT_MAJOR,
-        });
-    }
-
-    Ok(())
+    Ok(OpenGateOutcome { read_only })
 }
 
 /// Build a write-time dyproj manifest JSON (legacy fields + new optional block).
@@ -326,8 +371,8 @@ pub fn build_dyproj_manifest_json(
     serde_json::to_vec_pretty(&m).map_err(|e| ProjectError::Codec(e.to_string()))
 }
 
-/// Build write-time dyuki manifest. Still includes `app_version_min` for byte-compat
-/// with older readers; new open path **ignores** it for gates.
+/// Build write-time dyuki manifest. Does **not** write legacy `app_version_min`
+/// (Phase 1 release contract). Readers still accept the field if present.
 pub fn build_dyuki_manifest_json(
     format: FormatVersion,
     min_reader: FormatVersion,
@@ -337,20 +382,19 @@ pub fn build_dyuki_manifest_json(
     description: Option<&str>,
     author: Option<&str>,
     created_at: &str,
-    app_version_min_legacy: &str,
+    generator_version: &str,
     files: &ManifestFiles,
 ) -> Result<Vec<u8>, ProjectError> {
     let mut m = serde_json::json!({
         "format_version": format.major,
         "kind": "dyuki",
-        "app_version_min": app_version_min_legacy,
         "name": name,
         "created_at": created_at,
         "format": { "major": format.major, "minor": format.minor },
         "min_reader": { "major": min_reader.major, "minor": min_reader.minor },
         "features_required": features_required,
         "features_optional": features_optional,
-        "generator": { "app": "Dither", "version": app_version_min_legacy },
+        "generator": { "app": "Dither", "version": generator_version },
         "files": files,
     });
     if let Some(d) = description {
@@ -434,37 +478,41 @@ mod tests {
     }
 
     #[test]
-    fn min_reader_minor_too_new_errors_when_above_supported() {
-        // SUPPORTED_FORMAT is 1.2 — ask for 1.3 so a current build still rejects.
+    fn min_reader_minor_too_new_is_read_only() {
+        // Same major, minor above support → Phase 2 read-only (not refuse).
         let v = json!({
             "format_version": 1,
             "kind": "dyproj",
             "app_version": "0.2.0",
             "created_at": "t",
             "modified_at": "t",
-            "format": { "major": 1, "minor": 3 },
-            "min_reader": { "major": 1, "minor": 3 }
+            "format": { "major": 1, "minor": 4 },
+            "min_reader": { "major": 1, "minor": 4 }
         });
         let n = normalize_manifest_value(v).unwrap();
-        let err = check_open_gate(&n).unwrap_err();
-        assert!(matches!(err, ProjectError::NeedsNewerApp { .. }), "{err:?}");
+        let gate = check_open_gate(&n).unwrap();
+        assert!(matches!(
+            gate.read_only,
+            Some(ReadOnlyReason::NewerMinor { .. })
+        ));
     }
 
     #[test]
-    fn unknown_required_feature_errors() {
+    fn unknown_required_feature_is_read_only() {
         let v = json!({
             "format_version": 1,
-            "kind": "dyuki",
-            "app_version_min": "99.0.0",
-            "name": "x",
+            "kind": "dyproj",
+            "app_version": "0.2.0",
             "created_at": "t",
+            "modified_at": "t",
             "features_required": ["totally-unknown"]
         });
         let n = normalize_manifest_value(v).unwrap();
-        // app_version_min is ignored by the gate
-        let err = check_open_gate(&n).unwrap_err();
-        match err {
-            ProjectError::UnsupportedFeatures(ids) => assert_eq!(ids, vec!["totally-unknown"]),
+        let gate = check_open_gate(&n).unwrap();
+        match gate.read_only {
+            Some(ReadOnlyReason::UnknownRequiredFeatures(ids)) => {
+                assert_eq!(ids, vec!["totally-unknown"])
+            }
             other => panic!("{other:?}"),
         }
     }

@@ -49,7 +49,8 @@
   background: var(--color-gray);
   cursor: pointer;
   font-size: 18px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: var(--color-dark-gray);
 }
 
@@ -79,7 +80,8 @@
   background: #e0e0e0;
   cursor: pointer;
   font-size: 16px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   color: #555;
   display: flex;
   align-items: center;

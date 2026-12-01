@@ -49,22 +49,21 @@ fn matrix_2_optional_used_opens_on_old_reader() {
     open_bytes(&bytes).expect("optional canary must open on old reader");
 }
 
-/// §2.5 #3 — required canary is refused with a typed error (no panic).
+/// §2.5 #3 / Phase 2 — required canary opens **read-only** on old reader (no refuse).
 #[test]
-fn matrix_3_required_used_refused_by_old_reader() {
+fn matrix_3_required_used_opens_read_only_on_old_reader() {
     let path = fixtures_root().join("dyproj/drill/required-used.dyproj");
     if !path.exists() {
         eprintln!("skip: drill fixture missing — generate with version-drill");
         return;
     }
     let bytes = fs::read(&path).unwrap();
-    let err = open_bytes(&bytes).expect_err("required canary must refuse");
+    let staging = TileCache::new(32 * 1024 * 1024);
+    let opened = open_project_from_bytes(&bytes, &staging, DocumentId::new(1))
+        .expect("required canary must open read-only");
     assert!(
-        matches!(
-            err,
-            ProjectError::NeedsNewerApp { .. } | ProjectError::UnsupportedFeatures(_)
-        ),
-        "expected NeedsNewerApp or UnsupportedFeatures, got {err:?}"
+        opened.read_only.is_some(),
+        "expected read_only for unknown required canary"
     );
 }
 
@@ -94,9 +93,9 @@ fn matrix_7_no_process_panic_on_any_fixture() {
     }
 }
 
-/// Reference-reader CLI (`dyproj-cli` without version-drill) refuses required canary.
+/// Reference-reader CLI opens required canary read-only (Phase 2).
 #[test]
-fn reference_reader_cli_refuses_required_canary() {
+fn reference_reader_cli_opens_required_canary_read_only() {
     let path = fixtures_root().join("dyproj/drill/required-used.dyproj");
     if !path.exists() {
         eprintln!("skip: drill fixture missing");
@@ -108,17 +107,14 @@ fn reference_reader_cli_refuses_required_canary() {
         .output()
         .expect("spawn dyproj-cli");
     assert!(
-        !out.status.success(),
-        "reference reader must refuse required-used; stderr={}",
+        out.status.success(),
+        "reference reader must open required-used read-only; stderr={}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let stderr = String::from_utf8_lossy(&out.stderr);
+    let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        stderr.contains("needs newer app")
-            || stderr.contains("unsupported required features")
-            || stderr.contains("UnsupportedFeatures")
-            || stderr.contains("canary-required"),
-        "stderr should explain refusal: {stderr}"
+        stdout.contains("read_only") || stdout.contains("canary-required"),
+        "stdout should note read-only: {stdout}"
     );
 }
 

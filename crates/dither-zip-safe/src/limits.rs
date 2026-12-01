@@ -1,4 +1,8 @@
 //! Archive / preview resource ceilings.
+//!
+//! **SYNC** numeric archive ceilings with
+//! `crates/engine-project/src/serialize/limits.rs` (Phase 3 raise-only).
+//! Preview-only [`ThumbLimits`] stay local to this crate.
 
 /// Per-archive ceilings shared with the document loader (SPEC format §6.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,12 +21,12 @@ pub struct ArchiveLimits {
 impl ArchiveLimits {
     pub const fn dyproj() -> Self {
         Self {
-            max_archive_bytes: 8 * GIB,
+            max_archive_bytes: 64 * GIB,
             max_entries: 20_000,
-            max_total_uncompressed: 16 * GIB,
+            max_total_uncompressed: 128 * GIB,
             max_manifest_bytes: MIB,
             max_json_payload_bytes: 64 * MIB,
-            max_png_entry_bytes: GIB,
+            max_png_entry_bytes: 4 * GIB,
             max_compression_ratio: 200,
             max_path_segments: 4,
             max_entry_name_bytes: 200,
@@ -49,6 +53,7 @@ impl ArchiveLimits {
             "manifest.json" => self.max_manifest_bytes,
             "document.json" | "filters.json" | "palettes.json" => self.max_json_payload_bytes,
             _ if name.ends_with(".png") => self.max_png_entry_bytes,
+            _ if name.starts_with("ext/") => self.max_png_entry_bytes.min(16 * MIB),
             _ => self.max_png_entry_bytes.min(16 * MIB),
         }
     }
@@ -105,5 +110,13 @@ mod tests {
         assert!(
             ArchiveLimits::dyuki().max_archive_bytes < ArchiveLimits::dyproj().max_archive_bytes
         );
+    }
+
+    #[test]
+    fn phase3_dyproj_matches_engine_project_raise() {
+        let l = ArchiveLimits::dyproj();
+        assert_eq!(l.max_archive_bytes, 64 * GIB);
+        assert_eq!(l.max_total_uncompressed, 128 * GIB);
+        assert_eq!(l.max_png_entry_bytes, 4 * GIB);
     }
 }

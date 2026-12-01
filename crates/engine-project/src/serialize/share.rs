@@ -28,7 +28,8 @@ use std::collections::{BTreeMap, HashMap};
 pub struct ShareCopyOptions {
     /// Re-encode embedded PNGs without ancillary chunks (default: true).
     pub strip_metadata: bool,
-    /// Reserved: originals are not stored separately today (default: false).
+    /// Reserved for a future additive «embed original» feature. Raw `layers/*.png`
+    /// are the imported pixels today; this flag is a no-op (default: false).
     pub include_original_images: bool,
     /// Write author-like fields when present (default: false).
     pub include_author: bool,

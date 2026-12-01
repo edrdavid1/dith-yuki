@@ -20,12 +20,8 @@ import { maybeAutoExtractPalette } from '../app/autoExtract';
 import { useShell } from '../app/shell/ShellContext';
 import { formatIpcError, openDialog, saveDialog } from '../shared/ipc';
 import { shareProjectCopy as shareProjectCopyIPC } from '../shared/ipc/project';
-import { copyPreviewToClipboard, listOpenDocuments } from '../shared/ipc/document';
+import { copyPreviewToClipboard } from '../shared/ipc/document';
 import type { BlankBackground } from '../shared/ipc/document';
-import {
-  OPEN_DOC_MEMORY_WARNING,
-  shouldWarnOpenDocMemory,
-} from '../shared/memoryWarning';
 import ExportImageDialog, {
   extensionForFormat,
   type ImageExportOptions,
@@ -34,6 +30,9 @@ import ExportPrintDialog from '../components/ExportPrintDialog';
 import AsciiExportDialog from '../components/AsciiExportDialog';
 import BatchExportDialog from '../components/BatchExportDialog';
 import ShareCopyDialog from '../components/ShareCopyDialog';
+import FormatMigrateSaveDialog, {
+  type FormatMigrateSaveChoice,
+} from '../components/FormatMigrateSaveDialog';
 import type { ShareProjectCopyOptions } from '../shared/ipc/project';
 import {
   asciiClipboardText,
@@ -44,6 +43,12 @@ import { printExportRun, type PrintExportConfig } from '../shared/ipc/printExpor
 import type { BatchExportSummary } from '../shared/ipc/batchExport';
 import { copyTextToClipboard } from '../shared/clipboard';
 import { suggestedSaveDefaultPath } from '../shared/unsavedGuard';
+import {
+  EXPORT_JOB_COPY,
+  getExportJobBusy,
+  jobBusyMessage,
+  parseJobBusyError,
+} from '../shared/exportJobGate';
 
 /**
  * Document open/save flows backed by RTK `document` slice.
@@ -58,20 +63,20 @@ export function useDocument() {
   const [printExportOpen, setPrintExportOpen] = useState(false);
   const printExportResolver = useRef<((cfg: PrintExportConfig | null) => void) | null>(null);
   const [shareCopyOpen, setShareCopyOpen] = useState(false);
+  const [formatMigrateSaveOpen, setFormatMigrateSaveOpen] = useState(false);
+  const formatMigrateResolver = useRef<((choice: FormatMigrateSaveChoice) => void) | null>(
+    null
+  );
   const [asciiExportOpen, setAsciiExportOpen] = useState(false);
   const asciiResolver = useRef<((format: AsciiExportFormat | null) => void) | null>(null);
   const [batchExportOpen, setBatchExportOpen] = useState(false);
 
-  const maybeWarnMemory = useCallback(async () => {
-    try {
-      const { tabs } = await listOpenDocuments();
-      if (shouldWarnOpenDocMemory(tabs.length)) {
-        dispatch(setDocumentMeta({ notification: OPEN_DOC_MEMORY_WARNING }));
-      }
-    } catch {
-      // non-fatal
-    }
-  }, [dispatch]);
+  const askFormatMigrateSave = useCallback(async (): Promise<FormatMigrateSaveChoice> => {
+    return new Promise((resolve) => {
+      formatMigrateResolver.current = resolve;
+      setFormatMigrateSaveOpen(true);
+    });
+  }, []);
 
   const openImageAtFn = useCallback(
     async (filePath: string) => {
@@ -81,10 +86,9 @@ export function useDocument() {
         await dispatch(refreshFilters());
         const layerId = result.payload.layerId ?? 1;
         void maybeAutoExtractPalette(dispatch, layerId, autoExtractPalettes);
-        void maybeWarnMemory();
       }
     },
-    [autoExtractPalettes, dispatch, maybeWarnMemory]
+    [autoExtractPalettes, dispatch]
   );
 
   const openImageFn = useCallback(async () => {
@@ -161,6 +165,10 @@ export function useDocument() {
 
   const exportPrintFn = useCallback(async () => {
     if (!state.docId) return;
+    if (getExportJobBusy()) {
+      dispatch(setDocumentMeta({ error: EXPORT_JOB_COPY.busyTooltip }));
+      return;
+    }
     try {
       const config = await new Promise<PrintExportConfig | null>((resolve) => {
         printExportResolver.current = resolve;
@@ -190,9 +198,10 @@ export function useDocument() {
         await printExportRun(state.docId, config, withExt);
         dispatch(setDocumentMeta({ notification: `Print export: ${filename}` }));
       } catch (err) {
+        const busy = parseJobBusyError(err);
         dispatch(
           setDocumentMeta({
-            error: formatIpcError(err),
+            error: busy ? jobBusyMessage(busy) : formatIpcError(err),
           })
         );
       } finally {
@@ -205,8 +214,12 @@ export function useDocument() {
 
   const exportBatchFn = useCallback(() => {
     if (!state.docId) return;
+    if (getExportJobBusy()) {
+      dispatch(setDocumentMeta({ error: EXPORT_JOB_COPY.busyTooltip }));
+      return;
+    }
     setBatchExportOpen(true);
-  }, [state.docId]);
+  }, [dispatch, state.docId]);
 
   const handleBatchDone = useCallback(
     (summary: BatchExportSummary) => {
@@ -322,10 +335,9 @@ export function useDocument() {
       if (openProject.fulfilled.match(result)) {
         await dispatch(refreshLayers(result.payload.docId));
         await dispatch(refreshFilters());
-        void maybeWarnMemory();
       }
     },
-    [dispatch, maybeWarnMemory]
+    [dispatch]
   );
 
   const openProjectFn = useCallback(async () => {
@@ -344,8 +356,42 @@ export function useDocument() {
 
   const saveProjectFn = useCallback(async (): Promise<boolean> => {
     if (!state.hasDocument || state.docId == null) return false;
+    if (state.formatReadOnly) {
+      dispatch(
+        setDocumentMeta({
+          notification:
+            state.formatReadOnlyReason ??
+            'This project is open read-only. Export PNG is still available.',
+        })
+      );
+      return false;
+    }
     const docId = state.docId;
     try {
+      if (state.projectPath && state.formatMigrated) {
+        const choice = await askFormatMigrateSave();
+        if (choice === 'cancel') return false;
+        if (choice === 'saveAs') {
+          const defaultPath = suggestedSaveDefaultPath({
+            projectPath: state.projectPath,
+            sourcePath: state.sourcePath,
+            extension: 'dyproj',
+          });
+          const filePath = await saveDialog({
+            filters: [{ name: 'Dither Project', extensions: ['dyproj'] }],
+            ...(defaultPath ? { defaultPath } : {}),
+          });
+          if (!filePath) return false;
+          const path = filePath.toLowerCase().endsWith('.dyproj')
+            ? filePath
+            : `${filePath}.dyproj`;
+          const result = await dispatch(saveProjectAs({ docId, path }));
+          return saveProjectAs.fulfilled.match(result);
+        }
+        // overwrite
+        const result = await dispatch(saveProject({ docId, path: null }));
+        return saveProject.fulfilled.match(result);
+      }
       if (state.projectPath) {
         const result = await dispatch(saveProject({ docId, path: null }));
         return saveProject.fulfilled.match(result);
@@ -368,10 +414,30 @@ export function useDocument() {
     } catch {
       return false;
     }
-  }, [dispatch, state.docId, state.hasDocument, state.projectPath, state.sourcePath]);
+  }, [
+    askFormatMigrateSave,
+    dispatch,
+    state.docId,
+    state.formatMigrated,
+    state.formatReadOnly,
+    state.formatReadOnlyReason,
+    state.hasDocument,
+    state.projectPath,
+    state.sourcePath,
+  ]);
 
   const saveProjectAsFn = useCallback(async () => {
     if (!state.hasDocument || state.docId == null) return;
+    if (state.formatReadOnly) {
+      dispatch(
+        setDocumentMeta({
+          notification:
+            state.formatReadOnlyReason ??
+            'This project is open read-only. Export PNG is still available.',
+        })
+      );
+      return;
+    }
     const docId = state.docId;
     try {
       const defaultPath = suggestedSaveDefaultPath({
@@ -391,7 +457,15 @@ export function useDocument() {
     } catch {
       // Dialog cancel / IPC errors handled in thunk
     }
-  }, [dispatch, state.docId, state.hasDocument, state.projectPath, state.sourcePath]);
+  }, [
+    dispatch,
+    state.docId,
+    state.formatReadOnly,
+    state.formatReadOnlyReason,
+    state.hasDocument,
+    state.projectPath,
+    state.sourcePath,
+  ]);
 
   const shareProjectCopyFn = useCallback(async () => {
     if (!state.hasDocument || state.docId == null) return;
@@ -506,12 +580,11 @@ export function useDocument() {
       if (createDocument.fulfilled.match(result)) {
         await dispatch(refreshLayers(result.payload.docId));
         await dispatch(refreshFilters());
-        void maybeWarnMemory();
         return true;
       }
       return false;
     },
-    [dispatch, maybeWarnMemory]
+    [dispatch]
   );
 
   const importImageLayerFn = useCallback(async () => {
@@ -594,6 +667,17 @@ export function useDocument() {
           isOpen={shareCopyOpen}
           onExport={(opts) => void runShareCopyExport(opts)}
           onCancel={() => setShareCopyOpen(false)}
+        />
+        <FormatMigrateSaveDialog
+          isOpen={formatMigrateSaveOpen}
+          basename={
+            state.projectPath?.split(/[/\\]/).pop() ?? 'project.dyproj'
+          }
+          onChoice={(choice) => {
+            setFormatMigrateSaveOpen(false);
+            formatMigrateResolver.current?.(choice);
+            formatMigrateResolver.current = null;
+          }}
         />
         <BatchExportDialog
           isOpen={batchExportOpen}

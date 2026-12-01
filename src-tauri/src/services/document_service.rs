@@ -7,10 +7,12 @@ use engine_project::types::LayerKind;
 use serde::{Deserialize, Serialize};
 
 use crate::commands::{emit_document_changed, schedule_dirty_viewport_tiles, AppState};
-use crate::document_session::emit_tabs_changed;
+use crate::document_session::{emit_tabs_changed, maybe_emit_memory_warning};
 use crate::services::{layer_service::LayerIdResponse, AppError};
 
-pub const MAX_DOCUMENT_DIMENSION: u32 = 8192;
+/// Absolute product ceiling (device-adaptive limit never exceeds this).
+pub const MAX_DOCUMENT_DIMENSION: u32 =
+    crate::memory_budget::ABS_MAX_DOCUMENT_DIMENSION;
 pub const IMAGE_IMPORT_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -56,6 +58,16 @@ pub struct OpenProjectResponse {
     pub width: u32,
     pub height: u32,
     pub path: String,
+    /// Format migrate ladder ran (warn + confirm overwrite on Save).
+    pub migrated: bool,
+    /// Opened view-only; Save / Save As must be refused.
+    pub read_only: bool,
+    /// Human-readable reason when `read_only` is true.
+    pub read_only_reason: Option<String>,
+    /// Soft estimate: large uncompressed raster payload (not a refuse).
+    pub size_warning: bool,
+    /// Soft-proof profile referenced but not present locally (proof forced off).
+    pub soft_proof_missing: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -126,25 +138,50 @@ pub struct AsciiClipboardRequest {
     pub layer_id: Option<u32>,
 }
 
-pub fn validate_document_dimensions(width: u32, height: u32) -> Result<(), String> {
+pub fn validate_document_dimensions(
+    width: u32,
+    height: u32,
+    limits: crate::memory_budget::DocumentSizeLimits,
+) -> Result<(), String> {
     if width == 0 || height == 0 {
         return Err("Invalid state: image has zero dimensions".to_string());
     }
-    if width > MAX_DOCUMENT_DIMENSION || height > MAX_DOCUMENT_DIMENSION {
+    if width > limits.max_dimension || height > limits.max_dimension {
         return Err(format!(
-            "Invalid state: image dimensions {}x{} exceed maximum {}x{}",
-            width, height, MAX_DOCUMENT_DIMENSION, MAX_DOCUMENT_DIMENSION
+            "Invalid state: image dimensions {}x{} exceed maximum {}x{} for this device",
+            width, height, limits.max_dimension, limits.max_dimension
+        ));
+    }
+    let Some(pixels) = (width as u64).checked_mul(height as u64) else {
+        return Err(format!(
+            "Invalid state: image dimensions {}x{} overflow pixel count for this device (max {}×{})",
+            width, height, limits.max_dimension, limits.max_dimension
+        ));
+    };
+    if pixels > limits.max_pixels {
+        return Err(format!(
+            "Invalid state: image pixel count {} exceeds maximum {} for this device (max {}×{})",
+            pixels, limits.max_pixels, limits.max_dimension, limits.max_dimension
         ));
     }
     Ok(())
 }
 
-fn decode_image_to_rgba_f32(path: &str) -> Result<(u32, u32, Vec<f32>), String> {
+fn decode_image_to_rgba_f32(
+    path: &str,
+    limits: crate::memory_budget::DocumentSizeLimits,
+) -> Result<(u32, u32, Vec<f32>), String> {
+    // Reject oversize before decoding pixels into RAM.
+    let (hint_w, hint_h) =
+        image::image_dimensions(path).map_err(|e| format!("IO error: {e}"))?;
+    validate_document_dimensions(hint_w, hint_h, limits)?;
+
     let img = image::open(path).map_err(|e| format!("IO error: {e}"))?;
     let img_rgba = img.to_rgba8();
     let width = img_rgba.width();
     let height = img_rgba.height();
-    validate_document_dimensions(width, height)?;
+    // Re-check after decode in case the header lied.
+    validate_document_dimensions(width, height, limits)?;
 
     let pixel_count = (width as usize) * (height as usize);
     let mut rgba_f32 = Vec::with_capacity(pixel_count * 4);
@@ -243,6 +280,7 @@ pub fn install_raster_document(
     state.evict_inactive_for_pressure_if_needed();
     crate::undo::clear_history(state, app, doc_id)?;
     emit_tabs_changed(app, state);
+    maybe_emit_memory_warning(app, state, Some(doc_id));
 
     schedule_dirty_viewport_tiles(state);
 
@@ -368,8 +406,7 @@ fn export_sprite_sheet_cells(
     use engine_project::layer::LayerRef;
     use engine_project::serialize::pixels::assemble_layer_rgba8;
     use engine_project::{
-        flatten_bottom_to_top, process_sprite_sheet_rgba_f32, rgba8_to_f32, HeadlessOutputFormat,
-        SpriteSheetError,
+        flatten_bottom_to_top, rgba8_to_f32, HeadlessOutputFormat,
     };
     use std::path::Path;
     use std::sync::atomic::AtomicBool;
@@ -412,26 +449,27 @@ fn export_sprite_sheet_cells(
         _ => HeadlessOutputFormat::Png,
     };
     let cancel = AtomicBool::new(false);
-    let bytes = process_sprite_sheet_rgba_f32(
+    let padding = doc
+        .gamedev
+        .cell
+        .as_ref()
+        .filter(|c| c.w == cell_w && c.h == cell_h)
+        .map(|c| c.padding)
+        .unwrap_or(0);
+    let bytes = engine_project::process_sprite_sheet_rgba_f32_ex(
         &rgba_f32,
         width,
         height,
         cell_w,
         cell_h,
+        padding,
         &layer.filters,
         &doc.palettes,
         out_format,
         palette_id,
         &cancel,
     )
-    .map_err(|e| match e {
-        SpriteSheetError::ErrorDiffusionNotSupported => AppError::Generic(
-            "Sprite-sheet cell export supports ordered dither only \
-             (error diffusion across cell boundaries is not available yet)."
-                .into(),
-        ),
-        other => AppError::Generic(other.to_string()),
-    })?;
+    .map_err(|e| AppError::Generic(e.to_string()))?;
 
     engine_io::atomic_write(Path::new(path), &bytes)
         .map_err(|e| AppError::Generic(format!("IO error: {e}")))?;
@@ -587,7 +625,8 @@ impl DocumentService {
         path: &str,
         app_handle: &AppHandle,
     ) -> Result<LoadImageResponse, AppError> {
-        let (width, height, rgba_f32) = decode_image_to_rgba_f32(path)?;
+        let limits = self.state.document_size_limits;
+        let (width, height, rgba_f32) = decode_image_to_rgba_f32(path, limits)?;
         let response = install_raster_document(
             &self.state,
             width,
@@ -612,7 +651,7 @@ impl DocumentService {
         background: BlankBackground,
         app_handle: &AppHandle,
     ) -> Result<LoadImageResponse, AppError> {
-        validate_document_dimensions(width, height)?;
+        validate_document_dimensions(width, height, self.state.document_size_limits)?;
         let rgba_f32 = blank_rgba_f32(width, height, background);
         let response = install_raster_document(
             &self.state,
@@ -638,7 +677,8 @@ impl DocumentService {
             .map_err(|e| format!("Path error: {e}"))?;
         let resolved_str = resolved.to_string_lossy().into_owned();
 
-        let (width, height, rgba_f32) = decode_image_to_rgba_f32(&resolved_str)?;
+        let limits = self.state.document_size_limits;
+        let (width, height, rgba_f32) = decode_image_to_rgba_f32(&resolved_str, limits)?;
         import_raster_layer(
             &self.state,
             doc_id,
@@ -684,12 +724,19 @@ impl DocumentService {
         use engine_io::sandbox;
         use engine_project::serialize::ProjectError;
         use engine_project::serialize::{read_png_file, save_project_to_path};
+        use std::sync::atomic::Ordering;
 
         let path = sandbox::ensure_extension(&path, "dyproj");
         let resolved = sandbox::resolve_export_path(&path, &["dyproj"])
             .map_err(|e| format!("Path error: {e}"))?;
 
         let session = self.state.require_session(doc_id)?;
+        if session.format_read_only.load(Ordering::Acquire) {
+            return Err(AppError::Generic(
+                "This project was created in a newer version and is open read-only. Export PNG is still available."
+                    .into(),
+            ));
+        }
         let _io_guard = session.begin_io();
         let snapshot = session.document_handle.snapshot();
         let doc = (*snapshot).clone();
@@ -719,6 +766,9 @@ impl DocumentService {
         if let Ok(mut guard) = session.project_path.lock() {
             *guard = Some(resolved.clone());
         }
+        session
+            .format_migrated
+            .store(false, std::sync::atomic::Ordering::Release);
 
         let stored = resolved.to_string_lossy().into_owned();
         crate::recent_files::record_from_app(
@@ -798,7 +848,7 @@ impl DocumentService {
         app_handle: AppHandle,
     ) -> Result<OpenProjectResponse, AppError> {
         use engine_io::sandbox;
-        use engine_project::serialize::open_project_from_bytes;
+        use engine_project::serialize::{open_project_from_bytes_with_limits, DocumentSizeGate};
         use engine_project::types::DocumentId;
         use engine_tiles::TileCache;
         use std::fs;
@@ -815,10 +865,19 @@ impl DocumentService {
 
         let runtime_id = self.state.alloc_doc_id();
         let staging = TileCache::new(self.state.tiles.tile_cache.budget_bytes_count());
+        let gate = DocumentSizeGate {
+            max_dimension: self.state.document_size_limits.max_dimension,
+            max_pixels: self.state.document_size_limits.max_pixels,
+        };
         let opened = tauri::async_runtime::spawn_blocking(move || {
             crate::ipc_guard::catch_loader_panic(|| {
-                open_project_from_bytes(&zip_bytes, &staging, DocumentId::new(runtime_id))
-                    .map(|r| (r, staging))
+                open_project_from_bytes_with_limits(
+                    &zip_bytes,
+                    &staging,
+                    DocumentId::new(runtime_id),
+                    gate,
+                )
+                .map(|r| (r, staging))
             })
         })
         .await
@@ -828,6 +887,12 @@ impl DocumentService {
         })??;
 
         let (opened, staging) = opened;
+        let width = opened.document.width;
+        let height = opened.document.height;
+        let migrated = opened.migrated;
+        let size_warning = opened.size_warning;
+        let read_only_reason = opened.read_only.as_ref().map(|r| r.user_message());
+        let read_only = opened.read_only.is_some();
         let live_gen = 1u64;
 
         for entry in staging.entries.iter() {
@@ -839,23 +904,30 @@ impl DocumentService {
                 .tile_cache
                 .insert_fresh_gen(key, tile, live_gen);
         }
-
-        let width = opened.document.width;
-        let height = opened.document.height;
         let mut new_doc = opened.document;
+        let mut soft_proof_missing: Option<String> = None;
         if let Ok(guard) = self.state.proof.lock() {
             if let Some(svc) = guard.as_ref() {
-                if svc.sanitize_config(&mut new_doc.soft_proof) {
+                let was_enabled = svc.sanitize_config(&mut new_doc.soft_proof);
+                if svc.profile_missing(&new_doc.soft_proof) {
+                    let msg = new_doc.soft_proof.missing_profile_message();
                     log::info!(
-                        "soft-proof disabled: profile {} not available locally",
+                        "soft-proof disabled: profile {} not available locally (was_enabled={was_enabled})",
                         new_doc.soft_proof.profile_id
                     );
+                    soft_proof_missing = Some(msg);
                 }
             }
         }
         new_doc.increment_generation();
         new_doc.generations.set_document_gen(live_gen);
         let session = self.state.spawn_session(new_doc);
+        session
+            .format_migrated
+            .store(migrated, std::sync::atomic::Ordering::Release);
+        session
+            .format_read_only
+            .store(read_only, std::sync::atomic::Ordering::Release);
         self.state.evict_inactive_for_pressure_if_needed();
         let doc_id = runtime_id;
         crate::undo::clear_history(&self.state, Some(&app_handle), doc_id)?;
@@ -869,6 +941,7 @@ impl DocumentService {
 
         emit_document_changed(&app_handle, "project_opened", None, Some(doc_id));
         emit_tabs_changed(Some(&app_handle), &self.state);
+        maybe_emit_memory_warning(Some(&app_handle), &self.state, Some(doc_id));
 
         let stored = resolved.to_string_lossy().into_owned();
         crate::recent_files::record_from_app(
@@ -882,6 +955,11 @@ impl DocumentService {
             width,
             height,
             path: stored,
+            migrated,
+            read_only,
+            read_only_reason,
+            size_warning,
+            soft_proof_missing,
         })
     }
 
@@ -1092,8 +1170,17 @@ impl DocumentService {
         let state_clone = Arc::clone(&self.state);
 
         tauri::async_runtime::spawn_blocking(move || {
-            // Sprite-sheet cell export (Phase 3.2): ordered filters only, per-cell phase.
-            if let (Some(cell_w), Some(cell_h)) = (req_sprite_cell_w, req_sprite_cell_h) {
+            // Independent cells: request dims, else GamedevContext.cell when independent.
+            let cell_dims = match (req_sprite_cell_w, req_sprite_cell_h) {
+                (Some(w), Some(h)) => Some((w, h)),
+                _ => doc_snapshot
+                    .gamedev
+                    .cell
+                    .as_ref()
+                    .filter(|c| c.independent && c.w > 0 && c.h > 0)
+                    .map(|c| (c.w, c.h)),
+            };
+            if let Some((cell_w, cell_h)) = cell_dims {
                 return export_sprite_sheet_cells(
                     &state_clone,
                     &doc_snapshot,
@@ -1423,6 +1510,7 @@ impl DocumentService {
         self.state.activate(doc_id)?;
         emit_document_changed(app_handle, "document_activated", None, Some(doc_id));
         emit_tabs_changed(Some(app_handle), &self.state);
+        maybe_emit_memory_warning(Some(app_handle), &self.state, Some(doc_id));
         schedule_dirty_viewport_tiles(&self.state);
         self.get_document_snapshot()
     }

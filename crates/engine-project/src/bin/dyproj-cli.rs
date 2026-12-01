@@ -52,12 +52,17 @@ fn open_path(path: &Path) -> Result<String, ProjectError> {
     let bytes = fs::read(path).map_err(|e| ProjectError::Io(e.to_string()))?;
     let staging = TileCache::new(64 * 1024 * 1024);
     let opened = open_project_from_bytes(&bytes, &staging, DocumentId::new(1))?;
-    Ok(format!(
-        "ok width={} height={} layers={}",
+    let mut msg = format!(
+        "ok width={} height={} layers={} migrated={}",
         opened.document.width,
         opened.document.height,
-        opened.document.root.len()
-    ))
+        opened.document.root.len(),
+        opened.migrated
+    );
+    if let Some(reason) = &opened.read_only {
+        msg.push_str(&format!(" read_only={}", reason.user_message()));
+    }
+    Ok(msg)
 }
 
 fn exit_code_for(err: &ProjectError) -> u8 {

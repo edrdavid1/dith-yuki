@@ -38,7 +38,7 @@ case "$TIER" in
       if [[ -f "${HOME}/.cache/dither-yuki/apple-signing-identity" ]]; then
         IDENTITY="$(cat "${HOME}/.cache/dither-yuki/apple-signing-identity")"
       else
-        IDENTITY="L'eco non di Bergamo"
+        IDENTITY="vasdas"
       fi
       export APPLE_SIGNING_IDENTITY="$IDENTITY"
     else

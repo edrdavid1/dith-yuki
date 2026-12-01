@@ -701,7 +701,7 @@ fn create_blank_document(
     height: u32,
     background: BlankBackground,
 ) -> Result<LoadImageResponse, String> {
-    validate_document_dimensions(width, height)?;
+    validate_document_dimensions(width, height, state.document_size_limits)?;
     install_raster_document(
         state,
         width,
@@ -836,10 +836,12 @@ fn integration_force_delete_palette_clears_references() {
 
 #[test]
 fn validate_document_dimensions_rejects_zero_and_over_max() {
-    assert!(validate_document_dimensions(0, 100).is_err());
-    assert!(validate_document_dimensions(100, 0).is_err());
-    assert!(validate_document_dimensions(MAX_DOCUMENT_DIMENSION + 1, 100).is_err());
-    assert!(validate_document_dimensions(100, MAX_DOCUMENT_DIMENSION + 1).is_err());
+    let limits = crate::memory_budget::DocumentSizeLimits::for_tests();
+    assert!(validate_document_dimensions(0, 100, limits).is_err());
+    assert!(validate_document_dimensions(100, 0, limits).is_err());
+    assert!(validate_document_dimensions(MAX_DOCUMENT_DIMENSION + 1, 100, limits).is_err());
+    assert!(validate_document_dimensions(100, MAX_DOCUMENT_DIMENSION + 1, limits).is_err());
+    assert!(validate_document_dimensions(MAX_DOCUMENT_DIMENSION, MAX_DOCUMENT_DIMENSION, limits).is_ok());
 }
 
 #[test]

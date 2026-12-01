@@ -8,7 +8,10 @@
 //! wider container or warn — never quietly ship lossy round-trip as “lossless”.
 
 use crate::layer::{Layer, LayerNode};
-use crate::serialize::migrate::{ProjectError, SOFT_SIZE_WARN_BYTES};
+use crate::serialize::limits::{
+    note_png_body_decode, ABS_MAX_DOCUMENT_DIMENSION, MAX_DOCUMENT_PNG_PIXELS, SOFT_SIZE_WARN_BYTES,
+};
+use crate::serialize::migrate::ProjectError;
 use crate::types::{LayerId, LayerKind, TileBounds};
 use engine_tiles::{CacheStage, TileCache, TileCoord, TileKey, HALO, TILE_SIZE};
 use image::RgbaImage;
@@ -254,7 +257,7 @@ fn assemble_layer_processed_rgba8(
     use crate::filters::apply::apply_filter_to_tile_with_caches;
     use crate::filters::dither_residuals::ErrorResidualsStore;
     use crate::filters::full_document::{
-        compute_full_document_rgba, layer_has_full_document_filter,
+        compute_full_document_rgba, layer_needs_full_document,
     };
     use engine_tiles::block_cache::BlockRepresentativeCache;
     use std::sync::atomic::AtomicBool;
@@ -265,7 +268,7 @@ fn assemble_layer_processed_rgba8(
 
     // Full-document algorithms must not be applied per-tile (Hilbert error
     // spans the whole layer). Same path as live preview.
-    if layer_has_full_document_filter(layer) {
+    if layer_needs_full_document(layer, doc, true) {
         let cancel = AtomicBool::new(false);
         let result = compute_full_document_rgba(cache, layer, doc, &cancel)
             .map_err(|e| ProjectError::Codec(format!("full-document filter apply: {e}")))?;
@@ -786,7 +789,7 @@ pub fn decode_png_to_f32(png_bytes: &[u8]) -> Result<(u32, u32, Vec<f32>), Proje
 pub struct PngDecodeLimits {
     pub max_width: u32,
     pub max_height: u32,
-    /// `width × height` cap (SPEC §7.3: 16384²).
+    /// `width × height` cap (product ceiling: 32768²).
     pub max_pixels: u64,
     /// Budget for `png::Limits::bytes` (decoded intermediate allocations).
     pub max_decoder_bytes: usize,
@@ -795,10 +798,11 @@ pub struct PngDecodeLimits {
 impl Default for PngDecodeLimits {
     fn default() -> Self {
         Self {
-            max_width: 65_535,
-            max_height: 65_535,
-            max_pixels: 268_435_456,
-            max_decoder_bytes: 1024 * 1024 * 1024, // 1 GiB matches dyproj PNG entry cap
+            max_width: ABS_MAX_DOCUMENT_DIMENSION,
+            max_height: ABS_MAX_DOCUMENT_DIMENSION,
+            max_pixels: MAX_DOCUMENT_PNG_PIXELS,
+            // 8 GiB: decoded RGBA8 for 32K² is 4 GiB; leave headroom for decoder temps.
+            max_decoder_bytes: 8 * 1024 * 1024 * 1024,
         }
     }
 }
@@ -865,6 +869,9 @@ pub fn decode_png_to_f32_with_limits(
     }
 
     let mut buf = vec![0u8; output_size];
+    // Body decode starts here — IHDR / dimension checks above must not reach this
+    // on oversized headers (see `png_body_decode_count` test hook).
+    note_png_body_decode();
     let frame = reader
         .next_frame(&mut buf)
         .map_err(|e| ProjectError::Corrupt(format!("PNG decode: {e}")))?;

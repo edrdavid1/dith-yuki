@@ -38,7 +38,7 @@ describe('NewProjectDialog', () => {
     expect(props.onCreate).not.toHaveBeenCalled();
   });
 
-  it('does not submit a size above 8192', () => {
+  it('does not submit a size above the device max (fallback 8192)', () => {
     const { props } = renderDialog();
     fireEvent.change(screen.getByLabelText('Width'), { target: { value: '9000' } });
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();

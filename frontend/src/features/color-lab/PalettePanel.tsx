@@ -368,7 +368,7 @@ function PalettePanel({ layerId }: PalettePanelProps) {
                     />
                   ) : (
                     <span
-                      style={{ fontSize: '13px', fontWeight: 800 }}
+                      style={{ fontSize: '13px', /* fontWeight: 800, */ fontWeight: 500 }}
                       onDoubleClick={(e) => {
                         e.stopPropagation();
                         handleStartRename(palette);

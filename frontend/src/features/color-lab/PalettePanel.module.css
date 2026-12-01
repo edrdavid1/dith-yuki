@@ -43,7 +43,8 @@
 
 .palette-panel-rename-input {
   font-size: 13px;
-  font-weight: 800;
+  /* font-weight: 800; */
+  font-weight: 500;
   font-family: inherit;
   border: var(--border-width) solid #00aaff;
   padding: 0 2px;

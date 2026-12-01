@@ -81,12 +81,14 @@ function ensureBaseChrome(popoutDocument) {
   if (popoutDocument.getElementById("flex-popout-base")) return;
   const base = popoutDocument.createElement("style");
   base.id = "flex-popout-base";
+  // Previous: GranaPadano.ttf + font-weight:800 (no stroke kill / synthesis:none).
   base.textContent = [
     "@font-face{font-family:'GranaPadano';src:url('" +
-      new URL("/fonts/GranaPadano.ttf", window.location.origin).href +
-      "') format('truetype');font-weight:100 900;font-style:normal;font-display:swap;}",
+      new URL("/fonts/GranaPadano-Medium.otf", window.location.origin).href +
+      "') format('opentype');font-weight:100 900;font-style:normal;font-display:swap;}",
     "html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;background:#CDCDCD;",
-    "font-family:'GranaPadano','Geneva',sans-serif;font-size:12px;color:#000;font-weight:800;}",
+    "font-family:'GranaPadano','Geneva',sans-serif;font-size:12px;color:#000;font-weight:500;",
+    "font-synthesis:none;-webkit-text-stroke:0;paint-order:normal;}",
     ":root{--color-gray:#CDCDCD;--color-dark-gray:#999;--color-black:#000;--color-white:#FFF;",
     "--color-primary:#8181FF;--bg-window:var(--color-gray);--bg-titlebar:var(--color-gray);",
     "--bg-input:var(--color-white);--bg-slider-track:var(--color-dark-gray);",
