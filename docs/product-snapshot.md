@@ -1,4 +1,4 @@
-# Dither Yuki 2.0.6-beta — product snapshot
+# Dither Yuki 3.0.0 — product snapshot
 
 Updated **2026-11-17**. The app version is `src-tauri/tauri.conf.json`.
 This page is what is real in the current beta. Mechanism lives in the as-built

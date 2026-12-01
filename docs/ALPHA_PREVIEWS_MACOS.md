@@ -17,7 +17,7 @@ Local rebuild into an existing app:
 
 ```bash
 bash scripts/macos-self-sign-cert.sh
-export APPLE_SIGNING_IDENTITY="L'eco non di Bergamo"
+export APPLE_SIGNING_IDENTITY="vasdas"
 scripts/build-quicklook.sh --tier alpha --with-thumbnail --app "/Applications/Dither Yuki.app"
 ```
 

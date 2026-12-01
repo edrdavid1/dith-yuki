@@ -1,6 +1,6 @@
 # Архитектура Dither Yuki 2
 
-> As-built. Версия приложения **2.0.6-beta** (`src-tauri/tauri.conf.json`).
+> As-built. Версия приложения **3.0.0** (`src-tauri/tauri.conf.json`).
 > Сверено с кодом **17 ноября 2026**: сессии, бюджет кэша, Post barrier,
 > GPU families, export, точка входа, ключи палитр.
 > Подробности — в профильных as-built (GPU, soft proof, печать, Post, FlexLayout, вкладки).
@@ -64,7 +64,7 @@ dither-yuki-2/
 ├── Cargo.toml                  # Workspace root (resolver = "2")
 ├── ALGORITHM_ID_REGISTRY.txt   # Stable AlgorithmId list (CI parity)
 ├── src-tauri/                  # Tauri backend (IPC, workers, panels, tile protocol)
-│   ├── tauri.conf.json         # version 2.0.6-beta, updater pubkey, icons, file assoc
+│   ├── tauri.conf.json         # version 3.0.0, updater pubkey, icons, file assoc
 │   └── src/
 │       ├── main.rs             # Entry, tile://, GpuContext, plugins (incl. haptics), worker spawn
 │       ├── commands/           # IPC modules (document / filters / registry / ascii / …)
@@ -1924,4 +1924,4 @@ cargo bench -p engine-project
 ---
 
 **Checked against the tree:** 17 November 2026
-**App version:** 2.0.6-beta
+**App version:** 3.0.0

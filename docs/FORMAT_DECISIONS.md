@@ -5,6 +5,171 @@ Journal of findings and choices while implementing
 
 ---
 
+## 2026-11-26 — Phase 7–8 packaging prep
+
+**In-repo Phase 8 prep completed:** app version later bumped to **3.0.0** (no
+`-beta`); Help shows format **1.x**; `atomic_write` sandbox temp-dir fallback;
+UTIs already in `tauri.conf.json`; QL appex embedded via `tauri.macos.conf.json`;
+user docs `FILE_TYPES.md` + `site/formats.html`; privacy/README/changelog
+updated; MSIX thumbnail uncertainty noted in `PREVIEWS.md`.
+
+**Still owner-only:** see filled backlog [`docs/TECHNICAL_DEBT.md`](./TECHNICAL_DEBT.md)
+(P0 TD-R1…TD-R9). GUI checklist: `docs/audit/PHASE7_STABILITY_GATES.md`. Final
+summary: `docs/audit/RELEASE_PREP_FINAL.md`.
+
+---
+
+## 2026-11-26 — Phase 6 fuzzing in CI
+
+Source: `.local-doc/file-fix.md` Phase 6.
+
+- Nightly job `fuzz` in `.github/workflows/nightly.yml`: matrix over all
+  `fuzz/fuzz_targets/*`, `cargo-fuzz` on nightly, **600s** per target,
+  corpus cache + crash artifact upload.
+- Seed corpora committed under `fuzz/corpus/<target>/` (gitignore allowlist).
+- Pre-release DoD: run format-facing targets ≥30 min locally / workflow_dispatch
+  and record duration / result here before ship (still pending owner run).
+- ICC: `fuzz_soft_proof_icc` included in the matrix (Phase 4 acceptance).
+
+---
+
+## 2026-11-26 — Phase 5 preview caches
+
+Source: `.local-doc/file-fix.md` Phase 5.
+
+- `composite.png` / `thumbnail.png` are caches: soft integrity on open; IHDR
+  mismatch with document dims drops the cache entry; never refuses load.
+- PNG scrub already on ordinary Save / Share / Save As (same write path);
+  Share Copy scrub covered by `phase5_preview_caches` + `save_png_scrub`.
+- OS preview still reads only the saved thumbnail.
+
+---
+
+## 2026-11-26 — Phase 4 soft-proof robustness
+
+Source: `.local-doc/file-fix.md` Phase 4.
+
+### Decisions
+
+1. **Imported profiles:** `import:{sha256}` only — no profile version field in
+   `document.json` (content-addressed).
+2. **Built-ins:** stable ids `builtin:fogra51` / `builtin:fogra52` plus
+   `BUILTIN_PROFILE_REVISION` (code constant, bumped if bundled ICC bytes ever
+   change). Not shipped this release; legacy files referencing them are treated
+   as missing profiles.
+3. **No ICC in `.dyproj`:** profile bytes stay in app data `icc/{sha256}.icc`.
+   Embedding would enlarge the archive attack surface; deferred past this
+   release.
+4. **Missing profile:** open never fails. App `sanitize_config` clears
+   `enabled`, keeps `profile_id` + `profile_display_name`, surfaces
+   name + short hash (“Soft proof is off… Import the ICC…”).
+5. **ICC fuzz:** `fuzz_soft_proof_icc` exists; CI wiring is Phase 6 (nightly
+   cargo-fuzz job). Acceptance for “runs in CI” closes with Phase 6.
+
+### Tests
+
+`engine-color` builtin/message unit tests; `soft_proof_missing.rs` open +
+round-trip.
+
+---
+
+## 2026-11-26 — Phase 3 limits (raise-only)
+
+Source: `.local-doc/file-fix.md` Phase 3.
+
+### Measured realistic heavy project (analytical)
+
+| Metric | Realistic max | Basis |
+|---|---|---|
+| Document side | 32 768 | `compute_max_document_dimension` @ ≥32 GiB RAM; ABS_MAX |
+| Raster layers | ~64 interactive / SPEC 1000 | Product judgment + SPEC §7 array cap |
+| One layer PNG | ~4 GiB | 32768² RGBA8 uncompressed |
+| Uncompressed payload | ~32 GiB | 8×32K or 32×16K layers |
+| Zip entries | ≪ 20 000 | meta + layers + assets + previews |
+| `document.json` | ≪ 64 MiB | tens of layers with filter stacks |
+| `ext/` | unused in product | per-entry fallback was 16 MiB |
+
+### Chosen ceilings (≈4× measured; never below prior)
+
+| Limit | Prior | New |
+|---|---|---|
+| `.dyproj` archive bytes | 16 GiB | **64 GiB** |
+| `.dyproj` total uncompressed | 32 GiB | **128 GiB** |
+| Single PNG / entries / JSON | (already ≥4×) | **unchanged** |
+| `MAX_LAYERS` | (unenforced) | **1000** |
+| `MAX_FILTERS_PER_LAYER` | (unenforced) | **256** |
+| `MAX_EXT_TOTAL_BYTES` | (unenforced) | **64 MiB** |
+
+### Rule
+
+Raising a limit later is allowed; **lowering is not**. Single module:
+`crates/engine-project/src/serialize/limits.rs` (mirrored archive numbers in
+`dither-zip-safe`). IHDR / size gate before body decode; test hook
+`png_body_decode_count`. Soft open warning + existing save / `memory-warning`.
+GPU: default wgpu 2D texture 8192; docs note tile-based editing vs ABS_MAX.
+
+### Tests
+
+`phase3_limits.rs`, existing `security_zip` / `document_size_gate` /
+`security_json_png`.
+
+---
+
+## 2026-11-26 — Phase 2 open/save state machine
+
+Source: `.local-doc/file-fix.md` Phase 2.
+
+### Behavior
+
+- `OpenProjectResult { migrated, read_only }` (+ session flags).
+- Same-major unknown `features_required` / newer `min_reader` minor → **read-only
+  open** (was hard refuse). Major above own still refuses.
+- `.dyuki` import still maps soft-gate reasons back to hard errors (cannot
+  view-only a pattern pack the same way).
+- UI: toast on migrated / read-only open; `FormatMigrateSaveDialog` before
+  overwrite Save; Save/Save As blocked when read-only.
+- No sibling `.bak` (sandbox-safe default).
+
+### Tests
+
+`phase2_open_compat.rs`, `FormatMigrateSaveDialog.test.tsx`, version-drill
+matrix updated for read-only required canary.
+
+---
+
+## 2026-11-26 — Phase 1 format contract (release prep)
+
+Source: `.local-doc/file-fix.md` + `docs/audit/RELEASE_PREP_FINDINGS.md`.
+
+### Decisions
+
+1. **`features_required` stays the canonical name.** Phase 1 draft said
+   `required_features`; code already had `features_required`. No second array.
+   Missing field reads as `[]`.
+2. **`app_version_min` removed from writers.** Still accepted and ignored on
+   read. Dead helpers `check_app_version_min` / `min_app_version_for_filters`
+   and `ProjectError::AppVersionTooOld` deleted. Compatibility is
+   `min_reader` + `features_required` only. Owner: no beta-file compatibility
+   required.
+3. **`.dyuki` is data only.** Filters/palettes carry parameters, enums, ids,
+   and display strings — never shaders, expressions, or executable content.
+   Unknown filter *kinds* / modes must not best-effort execute; product policy
+   for open is **reject** (Placeholder forward-compat remains for unknown
+   *algorithm_id* stubs until Phase 2 hardens the open state machine — track
+   that as Phase 2, do not expand executable surface).
+4. **Originals:** no original-image store this release. Raw layer PNGs are the
+   imported pixels. `include_original_images` remains a reserved no-op Share
+   Copy flag. Future embed-original must be additive and reuse PNG scrub.
+5. **Version matrix** documented in `FORMAT.md` (1.0–1.3). Goldens added under
+   `tests/fixtures/dyproj/v1.{1,2,3}/`.
+
+### Soft-proof ids
+
+Product profiles: `import:{sha256}`. Legacy `builtin:fogra*` remain missing ids
+(not shipped). No profile version field.
+
+---
+
 ## 2026-09-29 — Clipboard fix (SPEC_dither_clipboard_fix)
 
 Source: `.local-doc/SPEC_dither_clipboard_fix.md`.
@@ -289,7 +454,7 @@ cross-compile remains optional for local iteration only.
 ### §6 status
 
 1. Welcome / Finish / License / Directory / Uninstall copy — **set**.
-2. Publisher/copyright — already `L'eco non di Bergamo` in `tauri.conf.json`.
+2. Publisher/copyright — `vasdas` in `tauri.conf.json`.
 3. License page — **on** via `bundle.licenseFile` →
    `docs/legal/INSTALLER_ACCEPTANCE.txt` (USER_AGREEMENT + LICENSE).
 4. `installMode` — interim `currentUser` (still confirm).

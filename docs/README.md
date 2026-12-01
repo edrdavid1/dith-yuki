@@ -11,7 +11,16 @@ Working agent specs stay local only (not in this repo on GitHub).
 | Doc | Contents |
 |---|---|
 | [dev-setup.md](./dev-setup.md) | Setup, tests, conventions |
+| [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | iced 0.14 UI handoff: windows, bevels, buttons, inputs (copy into Rust app) |
+| [CONTROLS_DROPDOWN_SLIDER.md](./CONTROLS_DROPDOWN_SLIDER.md) | Dropdown + pointer to horizontal slider |
+| [CONTROLS_HORIZONTAL_SLIDER.md](./CONTROLS_HORIZONTAL_SLIDER.md) | Horizontal slider: padding, carriage fit, value box |
+| [CONTROLS_SCROLLBAR.md](./CONTROLS_SCROLLBAR.md) | Custom scrollbar: 13px track, beveled thumb, gutters |
+| [CONTROLS_VERTICAL_SPIN.md](./CONTROLS_VERTICAL_SPIN.md) | Vertical spin number (up / value / down) look + behavior |
+| [WINDOW_LAYERS.md](./WINDOW_LAYERS.md) | Layers panel: exact sizes, padding, header→footer |
+| [WINDOW_EFFECTS.md](./WINDOW_EFFECTS.md) | Effect panel: chooser cards + settings layout |
+| [WINDOW_TITLEBAR.md](./WINDOW_TITLEBAR.md) | Internal panel headers (20px ridges, docked/floating/dialog) |
 | [RELEASE.md](./RELEASE.md) | Tags, updater secrets, notarization, alpha |
+| [TECHNICAL_DEBT.md](./TECHNICAL_DEBT.md) | Open debt: store blockers, format deferrals, pipeline |
 | [HOW_TO_ADD_ALGORITHM.md](./HOW_TO_ADD_ALGORITHM.md) | Built-in `FilterAlgorithm` checklist |
 | [SIGNING_ALPHA.md](./SIGNING_ALPHA.md) | Alpha signing / Gatekeeper notes |
 

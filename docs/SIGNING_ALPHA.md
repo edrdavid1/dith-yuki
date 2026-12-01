@@ -7,7 +7,7 @@ closed-alpha macOS builds.
 | Tier | Who | macOS | Windows |
 |---|---|---|---|
 | **T0 Dev** | you locally | ad-hoc (`codesign -s -`) or self-signed | unsigned OK |
-| **T1 Alpha** | testers | self-signed **L'eco non di Bergamo** | self-signed Authenticode (or unsigned + SmartScreen bypass) |
+| **T1 Alpha** | testers | self-signed **vasdas** | self-signed Authenticode (or unsigned + SmartScreen bypass) |
 | **T2 Public** | everyone | Developer ID + notarization | OV/EV (or cloud) + timestamp |
 
 Preview / Quick Look / shell DLL code is the same at every tier — only packaging
@@ -22,7 +22,7 @@ and signing change. Never put `if alpha` in the preview crates.
 ```bash
 bash scripts/macos-self-sign-cert.sh
 # prints APPLE_SIGNING_IDENTITY=…
-export APPLE_SIGNING_IDENTITY="L'eco non di Bergamo"   # or the hash printed
+export APPLE_SIGNING_IDENTITY="vasdas"   # or the hash printed
 ```
 
 CI does this automatically when `APPLE_CERTIFICATE` is unset
@@ -31,7 +31,7 @@ CI does this automatically when `APPLE_CERTIFICATE` is unset
 ### Sign app + Quick Look
 
 ```bash
-export APPLE_SIGNING_IDENTITY="L'eco non di Bergamo"
+export APPLE_SIGNING_IDENTITY="vasdas"
 scripts/build-quicklook.sh --tier alpha --app "/Applications/Dither Yuki.app"
 ```
 
@@ -52,7 +52,7 @@ Order: sign `.appex` first, then the `.app`. Do **not** use `codesign --deep`.
 
 ```powershell
 pwsh scripts/windows-self-sign-cert.ps1
-# Creates CurrentUser\My cert "L'eco non di Bergamo" and exports .pfx (local only)
+# Creates CurrentUser\My cert "vasdas" and exports .pfx (local only)
 ```
 
 Never commit the `.pfx`. Store the thumbprint for signing:

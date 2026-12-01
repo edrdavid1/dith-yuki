@@ -54,56 +54,121 @@ thumbnail.png            # required on write (pattern applied to embedded sample
 
 ## Manifest
 
-Writers emit both legacy and new fields:
-
 | Field | Required on write | Notes |
 |---|---|---|
 | `format_version` | yes | Legacy alias = `format.major` (still `1`) |
 | `kind` | yes | `dyproj` \| `dyuki` |
 | `format` | yes | `{ major, minor }` |
-| `min_reader` | yes | Open gate on `major` |
-| `features_required` / `features_optional` | yes (may be `[]`) | |
+| `min_reader` | yes | Open gate on full `{major,minor}` |
+| `features_required` / `features_optional` | yes (may be `[]`) | Canonical required-feature list (missing → `[]`) |
 | `generator` | yes | `{ app: "Dither", version }` only |
-| `files` | yes (Stage 4+) | `path → { size, sha256 }`; omit on legacy |
+| `files` | yes | `path → { size, sha256 }` |
 | `document` / `width`/`height` | dyproj | |
-| `name`, `app_version_min`, … | dyuki | `app_version_min` **ignored** for gates |
+| `name`, `description`, `author` | dyuki | display strings only |
 
-Open algorithm (summary): secure zip → parse manifest → kind → `min_reader` /
-features → migrate → verify `files` hashes if present → load payload.
+**Removed from writers (Phase 1):** `app_version_min`. Readers still accept and
+**ignore** it if present in older files. Compatibility is feature-based only.
 
-## App → format support
+Open algorithm (summary): secure zip → parse manifest → kind → open gate →
+migrate → verify `files` hashes if present → load payload.
 
-| App release | Max format major (open) | Notes |
+### Open gate (Phase 2)
+
+| Condition | Result |
+|---|---|
+| `format.major` / `min_reader.major` above this app | **Refuse** (no partial load) |
+| Same major, unknown `features_required` and/or `min_reader` minor above support | **Open read-only** (view + PNG export; Save / Save As disabled) |
+| Migrate ladder ran ≥1 step | `migrated=true` → non-blocking warning; Save asks Save as new / Overwrite / Cancel (no sibling `.bak`) |
+| Unknown optional JSON / `ext/` only | Open normally; preserve on save |
+
+## Version matrix (major 1)
+
+Three rules:
+
+1. The app **reads all 1.x** while the format major is 1 (subject to
+   `min_reader` / `features_required`).
+2. The app **writes the minimum** `format` / `min_reader` needed by used features.
+3. A **major above** the app’s own is rejected with a clear `NeedsNewerApp` /
+   `UnsupportedVersion` message (no partial load).
+
+| Minor | Features that raise `min_reader` | Minimum app that understands them |
 |---|---|---|
-| 0.2.x … 0.3.0-alpha.* (pre–Stage 2 writers) | 1 | Legacy `format_version` only |
-| Current (Stage 2–7) | 1 | Reads legacy + `format`/`min_reader`/`files`; writes Stage 4 container |
+| **1.0** | (none) | All Stage-2+ writers/readers |
+| **1.1** | `soft-proof` | Soft-proof capable builds |
+| **1.2** | `blocked-fs`, `blue-noise`, `dot-diffusion` | GPU dither-family builds |
+| **1.3** | `gamedev-context` | Gamedev workspace builds |
+
+Goldens: `tests/fixtures/dyproj/v1/minimal.dyproj` (1.0),
+`v1.1/soft-proof.dyproj`, `v1.2/blocked-fs.dyproj`, `v1.3/gamedev.dyproj`.
 
 ## Feature registry
 
 | id | since | required | description |
 |---|---|---|---|
+| `soft-proof` | 1.1 | yes | Soft-proof settings in `document.json` |
+| `blocked-fs` | 1.2 | yes | Approximate blocked Floyd–Steinberg |
+| `blue-noise` | 1.2 | yes | Threshold-shift blue-noise dither |
+| `dot-diffusion` | 1.2 | yes | Knuth dot-diffusion dither |
+| `gamedev-context` | 1.3 | yes | Non-default `GamedevContext` |
 | `tiled-layers` | 2.0 | yes | Reserved; not written yet |
-| `canary-optional` | 1.1 | no | **DRILL-ONLY** (`--features version-drill`); not in release builds |
-| `canary-required` | 1.1 | yes | **DRILL-ONLY** (`--features version-drill`); not in release builds |
+| `canary-optional` | 1.1 | no | **DRILL-ONLY** (`--features version-drill`) |
+| `canary-required` | 1.1 | yes | **DRILL-ONLY** (`--features version-drill`) |
 
 Writers emit the **minimum** `format` / `min_reader` required by features
 actually used in the document (not the app maximum). Resaving a v1.0 file
-without new features keeps `{1, 0}` (§2.6 «минимальная версия»).
+without new features keeps `{1, 0}`.
 
-## Limits (from `ArchiveLimits`)
+## Preview caches
+
+`composite.png` and `thumbnail.png` are **processed preview caches**, not the
+editing source. On open they are integrity-checked best-effort only: a hash,
+size, or composite IHDR mismatch with `document.json` is **ignored** (load
+continues); the next Save regenerates both. Layer PNGs remain the Raw pixels.
+OS Finder / Explorer thumbnails use the saved `thumbnail.png`.
+
+## Soft-proof profiles
+
+`document.json` → `soft_proof`: `profile_id`, `intent`, `enabled`, `bpc`,
+optional `profile_display_name`.
+
+| Id form | Meaning |
+|---|---|
+| `import:{sha256}` | User ICC in app data `icc/{sha256}.icc` (content-addressed; no version field) |
+| `builtin:fogra51` / `builtin:fogra52` | Stable reserved ids; not shipped this release. In-app bytes revision: `BUILTIN_PROFILE_REVISION` |
+
+**ICC bytes are not embedded in `.dyproj`.** Missing local profile → open
+succeeds, soft-proof forced off, UI shows display name + short hash until
+import.
+
+## Originals
+
+There is **no** separate original-image store in this release. Imported pixels
+are the Raw `layers/*.png`. Share Copy’s `include_original_images` is
+**reserved** (no-op). A future additive feature may embed an original under a
+reserved path / feature id and **must** reuse the same PNG scrub.
+
+## Limits (from `serialize/limits.rs`)
+
+**Raise-only:** raising a ceiling later is allowed; lowering is not (existing
+files that fit must keep opening). Derivation notes:
+`docs/FORMAT_DECISIONS.md` (Phase 3).
 
 | Limit | `.dyproj` | `.dyuki` |
 |---|---|---|
-| Archive bytes | 16 GiB | 64 MiB |
+| Archive bytes | 64 GiB | 64 MiB |
 | Entry count | 20 000 | 2 000 |
-| Total uncompressed | 32 GiB | 256 MiB |
+| Total uncompressed | 128 GiB | 256 MiB |
 | `manifest.json` | 1 MiB | 1 MiB |
 | Primary JSON | 64 MiB | 16 MiB |
 | Single PNG entry | 4 GiB | 64 MiB |
 | Compression ratio (non-PNG) | 200 | 200 |
 | Path segments / name bytes | 4 / 200 | 4 / 200 |
+| Layer count (`document.json`) | 1000 | — |
+| Filters per layer | 256 | — |
+| `ext/` total payload | 64 MiB | — |
 
-PNG decode caps pixels at **32768²** for document layers (4096² threshold maps).  
+PNG decode caps side/pixels at **32768 / 32768²** for document layers (4096²
+threshold maps). Header (IHDR) is checked before body decode.  
 JSON depth default: `MAX_JSON_DEPTH` in `secure_json.rs`.
 
 ### Interactive size gate (open / import)
@@ -126,6 +191,16 @@ rounded down to a multiple of 1024, 8192, 32768)`.
 Override: `DITHER_MAX_DOCUMENT_DIMENSION`. Typed refuse:
 `ProjectError::DocumentTooLarge`. No format-version bump — writers already emit
 manifest dimensions.
+
+The `/16` bytes-per-pixel divisor is the temporary peak-import heuristic for one
+full-document RGBA f32 buffer (device adaptive). Soft open/save warning fires
+when estimated uncompressed raster payload ≥ 256 MiB (`SOFT_SIZE_WARN_BYTES`);
+pinned-tile pressure still emits `memory-warning` separately.
+
+**GPU:** `wgpu::Limits::default()` typically caps `max_texture_dimension_2d` at
+8192. Full-document editing is tile-based (not one 32K texture); GPU dither
+pipelines use tile-sized textures. Interactive ABS_MAX 32768 is a CPU/tile
+product ceiling, not a single GPU texture size.
 
 ## Privacy / Share Copy
 
